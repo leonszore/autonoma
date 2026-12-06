@@ -2,9 +2,9 @@
 
 The single source of truth for how this project is built. **Update this file in the same change as any code, dependency, plugin or decision change.** Before adding a system, search this file for an existing one.
 
-Last updated: 2026-12-07 (toolchain installed)
+Last updated: 2026-12-07 (git + docs set)
 
-Related docs: `README.md` (setup), `RESEARCH.md` (repository research), `THIRD_PARTY_NOTICES.md` (licences), `CLAUDE.md` + `.claude/skills/autonoma-roblox/SKILL.md` (rules for AI-assisted work). Design: GDD and Studio Plan v1 (Claude Docs).
+Related docs: `README.md` (setup), `ARCHITECTURE.md` (systems and how they connect), `ROADMAP.md` (milestones), `DEPENDENCIES.md` (all external code, tools, plugins), `TESTING.md` (procedures, coverage, results), `RESEARCH.md` (repository research), `THIRD_PARTY_NOTICES.md` (licence notices), `CLAUDE.md` + `.claude/skills/autonoma-roblox/SKILL.md` (rules for AI-assisted work). Design: GDD and Studio Plan v1 (Claude Docs).
 
 ---
 
@@ -30,28 +30,17 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D14 | 2026-12-07 | AUTONOMA Sync plugin as stop-gap code sync until Rojo is installed | No terminal on the dev machine yet | Superseded by D16 (plugin removed 2026-12-07) |
 | D16 | 2026-12-07 | Rojo live sync is the only way code enters Studio; edit files in `src/`, never scripts inside Studio | One source of truth, no drift | Active |
 | D15 | 2026-12-07 | Rokit (not Homebrew) manages tools, versions pinned in `rokit.toml` | Same tool versions for every session, months later | Active |
+| D17 | 2026-12-07 | git with `main` (stable, release-only, never force-pushed), `development` (integration), `feature/*` / `fix/*` branches; merge to `main` only with Leon's approval via pull request | Protect working builds | Active |
+| D18 | 2026-12-07 | Place files (`*.rbxlx`), Wally packages and videos are git-ignored; the place is rebuilt from `src/` + WorldBuilder, packages from `wally.lock` | Small, reviewable repo; no binary merge conflicts | Active |
+| D19 | 2026-12-07 | Docs split: DEPENDENCIES.md and TESTING.md are canonical for their topics; this file links to them instead of duplicating | No duplicated, drifting tables | Active |
 
 ## 2. Dependencies and licences
 
-| Dependency | Version | How included | Licence | Attribution | Status |
-| --- | --- | --- | --- | --- | --- |
-| spr (Fraktality) | commit of 2024-07-30 | Vendored `src/ReplicatedStorage/Shared/spr.lua` | MIT | Header kept in file; listed in THIRD_PARTY_NOTICES.md | In use |
-| ProfileStore (MadStudio) | 1.0.3 | Wally → `ServerPackages/` (locked in `wally.lock`) | Apache-2.0 | Keep LICENSE with package | Installed 2026-12-07; save test pending (needs published place) |
-
-Planned (see RESEARCH.md for evaluation): `sleitnick/trove@1.8.0`, `sleitnick/shake@1.1.0` (MIT), Vide or Fusion (MIT), Jest Lua (MIT), Blink (MIT, later), jecs (MIT, later).
+Moved to **DEPENDENCIES.md** (D19).
 
 ## 3. Plugins and tools
 
-| Tool | Where | Purpose | Status |
-| --- | --- | --- | --- |
-| Roblox Studio | Mac (`/Applications`) | Engine/editor | Installed 2026-12-06 |
-| AUTONOMA Dev Tools (our plugin) | `~/Documents/Roblox/Plugins/AutonomaDevTools.lua` | Generate World, Clear World, Balance Report, Prompt Lab | Installed, working |
-| AUTONOMA Sync (our plugin, generated) | removed | Stop-gap code sync | Removed 2026-12-07 (replaced by Rojo) |
-| Rojo Studio plugin | Installed by `rojo plugin install` | Live sync from `src/` | Connected 2026-12-07 (localhost:34872) |
-| Roblox Studio MCP | Studio Assistant settings | Lets Claude run code, playtest, read logs | Not yet enabled ("MCP off") |
-| Rokit (toolchain manager) | `~/.rokit` on the Mac | Installs and pins project tools (`rokit.toml`) | Installed 2026-12-07 |
-| Rojo 7.7.1, Wally 0.3.2, selene 0.33.0, StyLua 2.6.0, Lune 0.11.2 | Pinned in `rokit.toml` | Sync, packages, lint, format, tests | Installed 2026-12-07; Rojo connected and live sync verified |
-| luau-lsp | VS Code extension (not via Rokit) | Type checking | Not installed |
+Moved to **DEPENDENCIES.md** (D19).
 
 ## 4. Implemented systems
 
@@ -88,6 +77,7 @@ Status key: **Verified** = seen working in a Studio playtest; **Written** = code
 | B6 | 2026-12-07 | Leftover `src_update.tar` in project root | Cosmetic | Fixed 2026-12-07 (deleted) |
 | B7 | 2026-12-06 | Untested systems listed as "Written" in section 4 | — | Test one by one |
 | B8 | 2026-12-06 | Sound and icon asset IDs are placeholders | Low | Add Creator Store assets |
+| B9 | 2026-12-07 | `guarded()` rate-limit table keeps entries after players leave (W6) | Low (memory) | Open |
 
 ## 6. Performance improvements
 
@@ -103,24 +93,14 @@ Not yet measured: no frame-time or memory numbers recorded. Next: record MicroPr
 
 ## 7. Tests completed
 
-| Date | Test | Method | Result |
-| --- | --- | --- | --- |
-| 2026-12-06 | All Luau files parse (except spr) | luaparser in Claude's workspace | Pass |
-| 2026-12-06 | ARC balance across 5 fields × 5 tiers × 6 prompts | Lua 5.4 simulation (lupa) of ARC.lua | Pass after rebalance: vague prompt fails Bronze at T1, skilled prompt passes; Gold reachable at T3 |
-| 2026-12-06 | World generation | Studio command bar | Pass, 1.6 s |
-| 2026-12-06 | Join → nation → field picker → ARC → draft → build | Studio playtest via computer use | Pass |
-| 2026-12-06 | ARC window on small screen | Studio playtest | Fail → fixed (UIScale) → Pass |
-| 2026-12-07 | Build cinematic v2 | Studio playtest, frame captures | Pass (issues B1, B4) |
-| 2026-12-07 | Unit exists in bay after build | Server-side query | Pass (29 parts) |
-| 2026-12-07 | Rojo live sync | Edited Config.lua on disk, checked Source in Studio | Pass (change visible within 2 s) |
-| 2026-12-07 | ProfileStore loads and join still works | Studio playtest | Pass (mock mode: "Roblox API services unavailable", expected before publishing) |
-
-Defined but not yet run: test-range run, expo cycle, contract delivery, licence offer between 2 players, rejoin persistence, purchase receipts, 2-server session lock, phone emulator pass.
+Moved to **TESTING.md** (procedures, coverage matrix, results log) (D19).
 
 ## 8. Planned features (priority order)
 
+Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.md** §6.
+
 1. Fix B1 and B4; test the range run and expo cycle.
-2. Tooling: Rojo, Wally, selene, StyLua, luau-lsp, Lune (see RESEARCH.md plan).
+2. Tooling: Rojo, Wally, Lune installed; next: `selene.toml`, `stylua.toml`, luau-lsp, CI.
 3. ProfileStore installed + published test place.
 4. Trove/Shake cleanup refactor.
 5. Automated tests (Lune for logic, Jest Lua for integration).
@@ -142,3 +122,4 @@ Defined but not yet run: test-range run, expo cycle, contract delivery, licence 
 | 2026-12-07 | Research of 23 repositories (RESEARCH.md); THIRD_PARTY_NOTICES.md; this file created |
 | 2026-12-07 | Rojo connected in Studio; AUTONOMA Sync plugin removed; Config.Version = 0.2.0 added |
 | 2026-12-07 | Toolchain via Rokit: rojo 7.7.1, wally 0.3.2, selene 0.33.0, StyLua 2.6.0, lune 0.11.2; `wally install` pulled ProfileStore 1.0.3 |
+| 2026-12-07 | git initialised: baseline commit on `main`, `development` branch; `.gitignore`; added ARCHITECTURE, ROADMAP, DEPENDENCIES, TESTING; D17–D19; B9 |

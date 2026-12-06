@@ -28,3 +28,11 @@ You are the lead engineer on AUTONOMA, a Roblox game where players design autono
 - `DEVELOPMENT.md` is the source of truth: decisions, dependencies, licences, plugins, systems, bugs, tests, plans. Read it before any change and update it in the same change.
 - `RESEARCH.md` holds the evaluated open-source repositories. Check it before adding any dependency; never add one that is not evaluated there.
 - Never mark a system as Verified without seeing it run in Studio.
+
+## Git rules (D17)
+- Work on `development` or a `feature/*` / `fix/*` branch. Never commit to, force-push or rewrite `main`; `main` changes only through a PR the owner approves.
+- Check `git status` and the current branch before editing. One logical change per commit, descriptive message.
+- Never commit secrets, place files, packages or videos (see `.gitignore`).
+- Before a substantial change, state: what, which files, why, risks, benefits, how it will be tested. Wait for approval on architecture changes, deletions, new external services or paid resources.
+- Update ARCHITECTURE / DEVELOPMENT / ROADMAP / DEPENDENCIES / TESTING in the same commit as the change they describe.
+

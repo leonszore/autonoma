@@ -1,0 +1,61 @@
+# TESTING.md — procedures, coverage, results
+
+Rule: a system is **Verified** only after it was seen working in a real run (CLAUDE.md). Never record a test that did not run. Last updated: 2026-12-07.
+
+## 1. How to test
+
+| Level | Tool | What | When |
+| --- | --- | --- | --- |
+| Static | selene, StyLua `--check`, luau-lsp | Lint, format, types | Every commit (CI once GitHub is connected) |
+| Unit | Lune (`tests/*.luau`) | Pure modules: ARC, Config balance, UnitBuilder part lists | Every commit to `development` |
+| Integration | Studio playtest (Rojo connected) | Remotes, UI, server flow, FX | Every feature branch before PR |
+| Multiplayer | Studio Test → Clients and Servers (2 players) | Licensing, expo, nations | Before merging features that touch other players |
+| Live services | Published **private** test place, API access on | Saves, rejoin, receipts, session lock | Before every release to `main` |
+| Device | Studio device emulator (phone, tablet) | UI fit, performance | Before every release |
+| Performance | MicroProfiler, Developer Console memory | Frame time, memory over 10 builds | Before every release |
+
+### Pre-merge checklist (feature → development)
+1. Rojo connected, no errors in Output on Play.
+2. Join → field → ARC → draft → build → cinematic.
+3. The changed system's own test rows below.
+4. Docs updated (DEVELOPMENT changelog, this file).
+
+### Release checklist (development → main)
+All of the above + live-services row + device row + performance row, and no open bug of severity High.
+
+## 2. Coverage
+
+| System | Static | Unit | Studio | Multiplayer | Live |
+| --- | --- | --- | --- | --- | --- |
+| World generation | parse | — | ✅ | — | — |
+| Nation assignment | parse | — | ✅ | ⬜ | — |
+| Field picker, ARC score, draft | parse | balance sim (one-off) | ✅ | — | — |
+| Build + cinematic | parse | — | ✅ | — | — |
+| Test ranges | parse | — | ⬜ | — | — |
+| Expo / investors | parse | — | ⬜ | ⬜ | — |
+| Contracts, missions, streak | parse | — | ⬜ | — | ⬜ |
+| Licensing + royalties | parse | — | ⬜ | ⬜ | ⬜ |
+| Nation influence | parse | — | ⬜ | ⬜ | ⬜ |
+| Saves (ProfileStore) | parse | — | mock only | — | ⬜ |
+| Robux receipts | parse | — | ⬜ | — | ⬜ |
+| IdleFX | parse | — | ⬜ | — | — |
+
+✅ passed · ⬜ not yet run · — not applicable
+
+## 3. Results log
+
+| Date | Test | Method | Result |
+| --- | --- | --- | --- |
+| 2026-12-06 | All Luau files parse (except spr) | luaparser in Claude's workspace | Pass |
+| 2026-12-06 | ARC balance across 5 fields × 5 tiers × 6 prompts | Lua 5.4 simulation of ARC.lua | Pass after rebalance |
+| 2026-12-06 | World generation | Studio command bar | Pass, 1.6 s |
+| 2026-12-06 | Join → nation → field picker → ARC → draft → build | Studio playtest | Pass |
+| 2026-12-06 | ARC window on small screen | Studio playtest | Fail → fixed (UIScale) → Pass |
+| 2026-12-07 | Build cinematic v2 | Studio playtest, frame captures | Pass (issues B1, B4) |
+| 2026-12-07 | Unit exists in bay after build | Server-side query | Pass (29 parts) |
+| 2026-12-07 | Rojo live sync | Edited Config.lua, checked Studio | Pass (< 2 s) |
+| 2026-12-07 | ProfileStore loads, join still works | Studio playtest | Pass (mock mode, expected before publishing) |
+| 2026-12-07 | Git baseline contains no secrets | `git grep` for key/token/password patterns | Pass (no matches in code) |
+
+## 4. Not yet run (next)
+Test-range run · expo cycle · contract delivery · licence offer between 2 players · rejoin persistence · purchase receipts · 2-server session lock · phone emulator pass.
