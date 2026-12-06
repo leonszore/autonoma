@@ -1,0 +1,29 @@
+{
+  "name": "AUTONOMA",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/ReplicatedStorage/Shared"
+      }
+    },
+    "ServerScriptService": {
+      "Autonoma": {
+        "$path": "src/ServerScriptService/Autonoma"
+      }
+    },
+    "ServerStorage": {
+      "Packages": {
+        "$path": "ServerPackages"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "Teams": {
+      "$className": "Teams"
+    }
+  }
+}

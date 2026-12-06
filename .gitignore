@@ -1,0 +1,31 @@
+# Roblox place files: binary/huge, rebuilt from src/ via Rojo + WorldBuilder.
+# Back these up separately (Roblox cloud save / publish), not in git.
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+
+# Wally packages: reproducible from wally.toml + wally.lock (`wally install`)
+Packages/
+ServerPackages/
+DevPackages/
+
+# Rojo / editor artefacts
+sourcemap.json
+.vscode/*.log
+
+# Video and large media: keep in cloud storage, not git
+marketing/**/*.mp4
+marketing/**/*.mov
+
+# Secrets: NEVER commit
+.env
+.env.*
+*.key
+**/secrets*.lua
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db

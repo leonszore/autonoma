@@ -1,0 +1,9 @@
+[package]
+name = "autonoma/autonoma"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[server-dependencies]
+# Session-locked player saves. After `wally install`, PlayerData.lua uses it automatically.
+ProfileStore = "lm-loleris/profilestore@1.0.3"
