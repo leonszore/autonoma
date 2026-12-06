@@ -10,7 +10,7 @@ How the game is put together and how its systems talk to each other. Update this
 | Source of truth | Files in `src/`, synced into Studio by Rojo 7.7.1 (D1, D16) |
 | Packages | Wally 0.3.2 → `ServerPackages/` (ProfileStore 1.0.3) |
 | Tools | Rokit-pinned: rojo, wally, selene, StyLua, lune (`rokit.toml`) |
-| Version control | git: `main` = stable, `development` = integration, `feature/*` = work in progress (D17) |
+| Version control | GitHub `leonszore/autonoma` (private), git: `main` = stable, `development` = integration, `feature/*` = work in progress (D17) |
 
 ## 2. Code map (≈ 4,990 lines of Luau, 15 files)
 

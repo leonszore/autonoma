@@ -123,3 +123,4 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 | 2026-12-07 | Rojo connected in Studio; AUTONOMA Sync plugin removed; Config.Version = 0.2.0 added |
 | 2026-12-07 | Toolchain via Rokit: rojo 7.7.1, wally 0.3.2, selene 0.33.0, StyLua 2.6.0, lune 0.11.2; `wally install` pulled ProfileStore 1.0.3 |
 | 2026-12-07 | git initialised: baseline commit on `main`, `development` branch; `.gitignore`; added ARCHITECTURE, ROADMAP, DEPENDENCIES, TESTING; D17–D19; B9 |
+| 2026-12-07 | GitHub remote: private repo `leonszore/autonoma`; `main` and `development` pushed |
