@@ -174,7 +174,7 @@ function AssemblyFX.Play(info, onDone)
 		dof = new("DepthOfFieldEffect", { FarIntensity = 0, FocusDistance = 12, InFocusRadius = 30, NearIntensity = 0 }, Lighting)
 		tween(dof, 0.8, { FarIntensity = 0.22 })
 		-- clean frame: hide HUD and player list during the cinematic
-		local main = player.PlayerGui:FindFirstChild("AutonomaUI")
+		local main = player.PlayerGui:FindFirstChild("FrontierUI")
 		if main then
 			main.Enabled = false
 		end
@@ -408,7 +408,7 @@ function AssemblyFX.Play(info, onDone)
 	if gui then
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = startFov
-		local main = player.PlayerGui:FindFirstChild("AutonomaUI")
+		local main = player.PlayerGui:FindFirstChild("FrontierUI")
 		if main then
 			main.Enabled = true
 		end

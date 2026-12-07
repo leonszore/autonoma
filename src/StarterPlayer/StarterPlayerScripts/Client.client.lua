@@ -1,120 +1,77 @@
--- AUTONOMA client: HUD, focus picker, ARC terminal, designs, tests, expo, contracts,
--- nation command dashboard, deals and shop. UI is built in code so Claude can edit it.
+-- FRONTIER DOMINION client shell: navigation rail, garage HUD, screen overlay, toasts, dialogs.
+-- Screens live in UI/Screens/*.lua; look and components in UI/Theme.lua + UI/Kit.lua.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ARC = require(Shared:WaitForChild("ARC"))
+local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
 local AssemblyFX = require(script.Parent:WaitForChild("AssemblyFX"))
+local UIFolder = script.Parent:WaitForChild("UI")
+local Kit = require(UIFolder:WaitForChild("Kit"))
+local Theme = Kit.Theme
+local C = Theme.Color
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local new = Kit.new
 
-local state = { Data = nil, Focus = nil, Draft = nil }
-local renderDraft, renderDeals, renderARC -- forward declarations
+local state = { Data = nil, Focus = nil, Draft = nil, LastExpo = nil, Settings = { Scale = 1, SkipCinematic = false } }
 
----------------------------------------------------------------- Theme + helpers
-local THEME = {
-	Bg = Color3.fromRGB(10, 12, 16),
-	Panel = Color3.fromRGB(18, 21, 28),
-	Line = Color3.fromRGB(40, 46, 58),
-	Text = Color3.fromRGB(235, 240, 245),
-	Dim = Color3.fromRGB(140, 150, 165),
-	Accent = Color3.fromRGB(0, 220, 255),
-	Good = Color3.fromRGB(80, 230, 140),
-	Bad = Color3.fromRGB(255, 90, 90),
-	Gold = Color3.fromRGB(255, 200, 60),
-}
-local RARITY_COLOR = {}
-for _, r in ipairs(Config.Rarities) do
-	RARITY_COLOR[r.Name] = r.Color
-end
+---------------------------------------------------------------- Root
+local gui = new("ScreenGui", { Name = "FrontierUI", ResetOnSpawn = false, IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }, player:WaitForChild("PlayerGui"))
+local root = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, gui)
+local rootScale = new("UIScale", {}, root)
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "AutonomaUI"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = player:WaitForChild("PlayerGui")
+local RAIL_W, BAR_H = 184, 60
+local compact = false
 
-local function new(className, props, parent)
-	local o = Instance.new(className)
-	for k, v in pairs(props or {}) do
-		o[k] = v
+---------------------------------------------------------------- Toasts (top right, max 3, edge colour = meaning)
+local toastHost = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 76),
+	Size = UDim2.new(0, 340, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 50 }, root)
+new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, toastHost)
+local EDGE = { good = C.Green, bad = C.Red, warn = C.Amber, info = C.Blue }
+local toastCount = 0
+local function toast(msg, kind)
+	toastCount += 1
+	local items = {}
+	for _, ch in ipairs(toastHost:GetChildren()) do
+		if ch:IsA("Frame") then
+			table.insert(items, ch)
+		end
 	end
-	o.Parent = parent
-	return o
-end
-
-local function corner(o, r)
-	new("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o)
-	return o
-end
-
-local function stroke(o, color, t)
-	new("UIStroke", { Color = color or THEME.Line, Thickness = t or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-	return o
-end
-
-local function text(parent, str, size, color, props)
-	local t = new("TextLabel", {
-		BackgroundTransparency = 1, Text = str, TextSize = size or 16, Font = Enum.Font.GothamMedium,
-		TextColor3 = color or THEME.Text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
-		Size = UDim2.new(1, 0, 0, (size or 16) + 6),
-	}, parent)
-	for k, v in pairs(props or {}) do
-		t[k] = v
+	if #items >= 3 then
+		items[1]:Destroy()
 	end
-	return t
-end
-
-local function button(parent, str, color, onClick, props)
-	local b = new("TextButton", {
-		Text = str, TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = THEME.Bg,
-		BackgroundColor3 = color or THEME.Accent, AutoButtonColor = true, Size = UDim2.new(0, 160, 0, 38),
-	}, parent)
-	corner(b, 8)
-	for k, v in pairs(props or {}) do
-		b[k] = v
+	local title, body = msg, nil
+	local dot = string.find(msg, "%. ")
+	if dot and dot < 60 then
+		title, body = string.sub(msg, 1, dot - 1), string.sub(msg, dot + 2)
 	end
-	b.MouseButton1Click:Connect(onClick)
-	return b
-end
-
-local function list(parent, padding)
-	new("UIListLayout", { Padding = UDim.new(0, padding or 8), SortOrder = Enum.SortOrder.LayoutOrder }, parent)
-end
-
-local function fmt(n)
-	local s = tostring(math.floor(n or 0))
-	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	if out:sub(1, 1) == "," then
-		out = out:sub(2)
-	end
-	return out
-end
-
----------------------------------------------------------------- Toasts
-local toastHolder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 420, 0, 300), Position = UDim2.new(0.5, -210, 0, 90) }, gui)
-list(toastHolder, 6)
-local function toast(msg, color)
-	local f = new("TextLabel", {
-		Text = msg, TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = THEME.Text, TextWrapped = true,
-		BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 0.05,
-	}, toastHolder)
-	corner(f, 8)
-	stroke(f, color or THEME.Accent, 1.5)
+	local card = Kit.notice(toastHost, title, body, EDGE[kind or "info"] or C.Blue)
+	card.LayoutOrder = toastCount
+	card.ZIndex = 50
+	card.BackgroundTransparency = 0.04
 	task.delay(4, function()
-		TweenService:Create(f, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-		task.wait(0.45)
-		f:Destroy()
+		if card.Parent then
+			Kit.tween(card, 0.25, { BackgroundTransparency = 1 })
+			for _, d in ipairs(card:GetDescendants()) do
+				if d:IsA("TextLabel") then
+					Kit.tween(d, 0.25, { TextTransparency = 1 })
+				elseif d:IsA("Frame") then
+					Kit.tween(d, 0.25, { BackgroundTransparency = 1 })
+				end
+			end
+			task.wait(0.3)
+			card:Destroy()
+		end
 	end)
 end
 Remotes.Toast.OnClientEvent:Connect(function(msg)
-	toast(msg)
+	toast(msg, "info")
 end)
 
 local function call(remoteName, ...)
@@ -122,468 +79,461 @@ local function call(remoteName, ...)
 		return Remotes[remoteName]:InvokeServer(...)
 	end, ...)
 	if not okCall then
-		toast("Connection hiccup, try again", THEME.Bad)
+		toast("Connection problem. Try again.", "bad")
 		return { Ok = false }
 	end
 	if type(res) == "table" and res.Ok == false and res.Error then
-		toast(res.Error, THEME.Bad)
+		toast(res.Error, "bad")
 	end
 	return res or { Ok = false }
 end
 
----------------------------------------------------------------- Windows
-local windows = {}
-local function window(name, title, w, h)
-	local f = new("Frame", {
-		Name = name, BackgroundColor3 = THEME.Bg, BackgroundTransparency = 0.04, Size = UDim2.new(0, w, 0, h),
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 40, 0.5, 0), Visible = false,
-	}, gui)
-	corner(f, 14)
-	stroke(f, THEME.Accent, 1.2)
-	-- scale the window down so it always fits (small screens, phones, Studio play window)
-	local sc = new("UIScale", {}, f)
-	local function fit()
-		local vp = workspace.CurrentCamera.ViewportSize
-		sc.Scale = math.min(1, (vp.Y - 30) / h, (vp.X - 190) / w)
+---------------------------------------------------------------- Dialogs (centred, one at a time)
+local dimmer = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45,
+	Size = UDim2.new(1, 0, 1, 0), Visible = false, ZIndex = 30 }, root)
+local dialogHost = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false, ZIndex = 31 }, root)
+local function closeDialog()
+	Kit.clear(dialogHost)
+	dialogHost.Visible = false
+	dimmer.Visible = false
+end
+local function dialog(title, width, opts)
+	opts = opts or {}
+	Kit.clear(dialogHost)
+	dimmer.Visible = true
+	dialogHost.Visible = true
+	local f = new("Frame", { BackgroundColor3 = C.Graphite, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, width or 520, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 32 }, dialogHost)
+	Kit.corner(f, 3)
+	Kit.stroke(f, C.Steel700, 1)
+	new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 2000) }, f)
+	local s = Kit.vstack(f, 16)
+	Kit.pad(s, 24)
+	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) }, s)
+	if opts.kicker then
+		Kit.label(head, opts.kicker, "label", { Position = UDim2.new(0, 0, 0, -14), Size = UDim2.new(1, -60, 0, 12), AutomaticSize = Enum.AutomaticSize.None,
+			TextColor3 = opts.kickerColor or C.Steel300 })
 	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-	text(f, title, 22, THEME.Accent, { Font = Enum.Font.GothamBlack, Position = UDim2.new(0, 20, 0, 14), Size = UDim2.new(1, -80, 0, 28) })
-	local close = new("TextButton", { Text = "X", TextSize = 18, Font = Enum.Font.GothamBlack, TextColor3 = THEME.Text,
-		BackgroundColor3 = THEME.Panel, Size = UDim2.new(0, 34, 0, 34), Position = UDim2.new(1, -46, 0, 12) }, f)
-	corner(close, 8)
-	close.MouseButton1Click:Connect(function()
-		f.Visible = false
+	Kit.label(head, title, "display", { Size = UDim2.new(1, -60, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextSize = 24 })
+	if not opts.noClose then
+		local x = Kit.button(head, "Close", "ghost", closeDialog, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -8), TextSize = 14 })
+		x.Size = UDim2.new(0, 0, 0, 40)
+	end
+	return f, s
+end
+
+---------------------------------------------------------------- Screens
+local SCREEN_ORDER = { "Garage", "Engineering", "Research", "Company", "Contracts", "Exhibitions", "Country", "Marketplace", "Settings" }
+local SOON = { Research = true }
+local screens = {}
+for _, name in ipairs(SCREEN_ORDER) do
+	local mod = UIFolder.Screens:FindFirstChild(name)
+	if mod then
+		screens[name] = require(mod)
+	end
+end
+
+local overlay = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.02, Visible = false, ZIndex = 5 }, root)
+local topbar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), ZIndex = 5 }, overlay)
+new("Frame", { BackgroundColor3 = C.Steel700, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), ZIndex = 5 }, topbar)
+local crumbLabel = Kit.label(topbar, "", "label", { Position = UDim2.new(0, 28, 0, 12), Size = UDim2.new(0.5, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 5 })
+local titleLabel = Kit.label(topbar, "", "display", { Position = UDim2.new(0, 28, 0, 28), Size = UDim2.new(0.5, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 5 })
+local topStats = Kit.hstack(topbar, 24, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -28, 0.5, 0), Size = UDim2.new(0, 0, 0, 40),
+	AutomaticSize = Enum.AutomaticSize.X, ZIndex = 5 })
+topStats.UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+topStats.UIListLayout.Wraps = false
+local content = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0, 64), Size = UDim2.new(1, 0, 1, -64),
+	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.Steel500, ZIndex = 5 }, overlay)
+Kit.pad(content, 24, 28, 32, 28)
+new("UIListLayout", { Padding = UDim.new(0, 24), SortOrder = Enum.SortOrder.LayoutOrder }, content)
+
+local current = nil
+local ctx -- filled below
+local railItems = {}
+
+local function statBlock(parent, label, value, extra)
+	local b = Kit.vstack(parent, 3, { Size = UDim2.new(0, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.XY })
+	b.UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	Kit.label(b, label, "label", { Size = UDim2.new(0, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.X })
+	local v = Kit.label(b, value, "data", { Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, TextSize = 16 })
+	if extra then
+		extra(b)
+	end
+	return v
+end
+
+local function renderTopStats()
+	Kit.clear(topStats)
+	local d = state.Data
+	if not d then
+		return
+	end
+	statBlock(topStats, "Credits", Kit.fmt(d.Credits) .. " CR")
+	statBlock(topStats, "Rank · " .. d.RankName, d.NextRep and (Kit.fmt(d.Rep) .. " / " .. Kit.fmt(d.NextRep) .. " REP") or (Kit.fmt(d.Rep) .. " REP"))
+	statBlock(topStats, "Nation", d.Nation or "-")
+end
+
+local function setRail(active)
+	for name, item in pairs(railItems) do
+		local on = name == active
+		item.BackgroundTransparency = on and 0 or 1
+		item.TextColor3 = SOON[name] and C.Steel500 or (on and C.Bone or C.Steel300)
+		item.Marker.Visible = on
+	end
+end
+
+local garageHud -- forward
+-- Roblox's chat window sits top-left over the rail and title, and ignores ChatWindowConfiguration alignment
+-- at runtime. Hide core chat while a full-screen menu is open; it comes back in the garage view.
+local StarterGui = game:GetService("StarterGui")
+local function setChat(on)
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Chat, on)
+end
+local function open(name)
+	if SOON[name] then
+		toast("Research labs arrive in a later update. Your designs keep improving through ARC and tests.", "info")
+		return
+	end
+	if name == "Garage" or not screens[name] then
+		current = nil
+		overlay.Visible = false
+		garageHud.Visible = true
+		setChat(true)
+		setRail("Garage")
+		return
+	end
+	current = name
+	local scr = screens[name]
+	crumbLabel.Text = string.upper(scr.Crumb or name)
+	titleLabel.Text = string.upper(scr.Title or name)
+	Kit.clear(content)
+	content.CanvasPosition = Vector2.zero -- new screen starts at the top; refresh() restores the old position
+	renderTopStats()
+	overlay.Visible = true
+	garageHud.Visible = false
+	setChat(false)
+	setRail(name)
+	-- Each render gets its own page, so a render still waiting on the server can't write into a newer one.
+	local page = Kit.vstack(content, 24)
+	local ok, err = pcall(scr.Build, ctx, page)
+	if not ok and page.Parent then
+		warn("[FRONTIER] screen " .. name .. ": " .. tostring(err))
+		Kit.label(page, "This screen failed to load. Close it and try again.", "dim")
+	end
+end
+local refreshQueued = false
+local function refresh()
+	if not current or refreshQueued then
+		return
+	end
+	refreshQueued = true
+	task.defer(function()
+		refreshQueued = false
+		if current then
+			local y = content.CanvasPosition
+			open(current)
+			content.CanvasPosition = y
+		end
 	end)
-	local body = new("ScrollingFrame", {
-		BackgroundTransparency = 1, Position = UDim2.new(0, 20, 0, 56), Size = UDim2.new(1, -40, 1, -72),
-		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, BorderSizePixel = 0,
-	}, f)
-	list(body, 10)
-	windows[name] = f
-	return f, body
 end
 
-local function openOnly(name)
-	for n, w in pairs(windows) do
-		w.Visible = (n == name)
+---------------------------------------------------------------- Navigation rail (wide) and bottom bar (compact)
+local rail = new("Frame", { BackgroundColor3 = C.Rail, BackgroundTransparency = 0.06, Size = UDim2.new(0, RAIL_W, 1, 0), ZIndex = 10 }, root)
+new("Frame", { BackgroundColor3 = C.Steel700, BorderSizePixel = 0, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, -1, 0, 0), ZIndex = 10 }, rail)
+local brand = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), ZIndex = 10 }, rail)
+new("Frame", { BackgroundColor3 = C.Orange, BorderSizePixel = 0, Position = UDim2.new(0, 20, 0, 24), Size = UDim2.new(0, 4, 0, 30), ZIndex = 10 }, brand)
+Kit.label(brand, "Frontier", "display", { Position = UDim2.new(0, 32, 0, 22), Size = UDim2.new(1, -40, 0, 16), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16, ZIndex = 10 })
+Kit.label(brand, "Dominion", "display", { Position = UDim2.new(0, 32, 0, 39), Size = UDim2.new(1, -40, 0, 16), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16,
+	TextColor3 = C.Steel300, ZIndex = 10 })
+local railList = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0, 80), Size = UDim2.new(1, 0, 1, -88),
+	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 0, ZIndex = 10 }, rail)
+new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, railList)
+for i, name in ipairs(SCREEN_ORDER) do
+	local b = new("TextButton", { AutoButtonColor = false, Text = (SOON[name] and (name .. "  · soon") or name), FontFace = Theme.Font.BodyBold, TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Steel300, BackgroundColor3 = C.Steel700, BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 44), LayoutOrder = i, ZIndex = 10 }, railList)
+	Kit.pad(b, 0, 12, 0, 22)
+	local m = new("Frame", { Name = "Marker", BackgroundColor3 = C.Amber, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -22, 0, 0),
+		Visible = false, ZIndex = 10 }, b)
+	b.MouseEnter:Connect(function()
+		if current ~= name and not (name == "Garage" and not current) then
+			b.TextColor3 = C.Bone
+		end
+	end)
+	b.MouseLeave:Connect(function()
+		setRail(current or "Garage")
+	end)
+	b.Activated:Connect(function()
+		open(name)
+	end)
+	railItems[name] = b
+	b:SetAttribute("Order", i)
+	m.Name = "Marker"
+end
+
+local bottom = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.04, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
+	Size = UDim2.new(1, 0, 0, 56), Visible = false, ZIndex = 10 }, root)
+new("Frame", { BackgroundColor3 = C.Steel700, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), ZIndex = 10 }, bottom)
+local bottomRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), ZIndex = 10 }, bottom)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }, bottomRow)
+local function moreSheet()
+	local _, s = dialog("More", 360)
+	for _, name in ipairs({ "Company", "Country", "Marketplace", "Settings" }) do
+		Kit.button(s, name, "secondary", function()
+			closeDialog()
+			open(name)
+		end, { Size = UDim2.new(1, 0, 0, 48), AutomaticSize = Enum.AutomaticSize.None })
 	end
 end
+for i, name in ipairs({ "Garage", "Engineering", "Contracts", "Exhibitions", "More" }) do
+	local b = new("TextButton", { AutoButtonColor = false, Text = name, FontFace = Theme.Font.BodyBold, TextSize = 13, TextColor3 = C.Steel300,
+		BackgroundTransparency = 1, Size = UDim2.new(0.2, 0, 1, 0), LayoutOrder = i, ZIndex = 10 }, bottomRow)
+	b.Activated:Connect(function()
+		if name == "More" then
+			moreSheet()
+		else
+			open(name)
+		end
+	end)
+end
 
-local function clear(container)
-	for _, c in ipairs(container:GetChildren()) do
-		if not c:IsA("UIListLayout") and not c:IsA("UIGridLayout") then
-			c:Destroy()
+---------------------------------------------------------------- Garage HUD (no screen open)
+garageHud = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), ZIndex = 2 }, root)
+local hudStats = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.12, Position = UDim2.new(0, RAIL_W + 16, 0, 16),
+	Size = UDim2.new(0, 0, 0, 52), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2 }, garageHud)
+Kit.corner(hudStats, 3)
+Kit.pad(hudStats, 0, 16, 0, 16)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 20), VerticalAlignment = Enum.VerticalAlignment.Center,
+	SortOrder = Enum.SortOrder.LayoutOrder }, hudStats)
+local hudCredits = Kit.label(hudStats, "0 CR", "data", { Size = UDim2.new(0, 0, 0, 20), AutomaticSize = Enum.AutomaticSize.X, TextSize = 17, LayoutOrder = 1 })
+local rankBox = Kit.vstack(hudStats, 5, { Size = UDim2.new(0, 150, 0, 0), LayoutOrder = 2 })
+local hudRank = Kit.label(rankBox, "Garage Tinkerer", "label", { Size = UDim2.new(1, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.None })
+local _, hudRankFill = Kit.bar(rankBox, 0, C.Bone, 3)
+local hudNation = Kit.label(hudStats, "", "bold", { Size = UDim2.new(0, 0, 0, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3 })
+
+local hudStatus = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.12, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, RAIL_W / 2, 0, 16),
+	Size = UDim2.new(0, 0, 0, 40), AutomaticSize = Enum.AutomaticSize.X, Visible = false, ZIndex = 2 }, garageHud)
+Kit.corner(hudStatus, 3)
+local hudStatusEdge = new("Frame", { BackgroundColor3 = C.Amber, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), ZIndex = 2 }, hudStatus)
+local hudStatusText = Kit.label(hudStatus, "", "bold", { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+	TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 2 })
+Kit.pad(hudStatus, 0, 16, 0, 18)
+
+-- Right edge, vertically centred: keeps the top-right corner free for notifications
+local hudActions = Kit.vstack(garageHud, 10, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.new(0, 168, 0, 0), ZIndex = 2 })
+local function hudButton(textStr, kind, fn)
+	local b = Kit.button(hudActions, textStr, kind, fn, { Size = UDim2.new(1, 0, 0, kind == "primary" and 52 or 46), AutomaticSize = Enum.AutomaticSize.None })
+	if kind ~= "primary" then
+		b.BackgroundTransparency = 0.12
+	end
+	return b
+end
+local travelDialog -- forward
+hudButton("New design", "primary", function()
+	open("Engineering")
+end)
+hudButton("Test range", "secondary", function()
+	travelDialog()
+end)
+hudButton("Contracts", "secondary", function()
+	open("Contracts")
+end)
+
+local function updateHud()
+	local d = state.Data
+	if not d then
+		return
+	end
+	hudCredits.Text = Kit.fmt(d.Credits) .. " CR"
+	hudRank.Text = string.upper(d.RankName)
+	local prevRep = 0
+	for _, r in ipairs(Config.Ranks) do
+		if r.RepNeeded <= d.Rep then
+			prevRep = r.RepNeeded
 		end
 	end
-end
-
-local function statBars(parent, stats, highlight)
-	for _, stat in ipairs(Config.Stats) do
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20) }, parent)
-		text(row, stat, 14, THEME.Dim, { Size = UDim2.new(0, 90, 1, 0) })
-		local bg = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, -140, 0, 10), Position = UDim2.new(0, 95, 0, 5) }, row)
-		corner(bg, 5)
-		local fill = new("Frame", { BackgroundColor3 = (highlight == stat) and THEME.Gold or THEME.Accent, Size = UDim2.new(0, 0, 1, 0) }, bg)
-		corner(fill, 5)
-		TweenService:Create(fill, TweenInfo.new(0.6, Enum.EasingStyle.Quart), { Size = UDim2.new(math.clamp((stats[stat] or 0) / 100, 0, 1), 0, 1, 0) }):Play()
-		text(row, tostring(stats[stat] or 0), 14, THEME.Text, { Size = UDim2.new(0, 40, 1, 0), Position = UDim2.new(1, -40, 0, 0), TextXAlignment = Enum.TextXAlignment.Right })
+	local frac = d.NextRep and ((d.Rep - prevRep) / math.max(1, d.NextRep - prevRep)) or 1
+	Kit.tween(hudRankFill, 0.4, { Size = UDim2.new(math.clamp(frac, 0, 1), 0, 1, 0) })
+	hudNation.Text = d.Nation or ""
+	if current then
+		renderTopStats()
 	end
 end
 
----------------------------------------------------------------- HUD
-local hud = new("Frame", { BackgroundColor3 = THEME.Bg, BackgroundTransparency = 0.15, Size = UDim2.new(0, 560, 0, 54), Position = UDim2.new(0.5, -280, 0, 12) }, gui)
-corner(hud, 12)
-stroke(hud, THEME.Line)
-new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 18), VerticalAlignment = Enum.VerticalAlignment.Center,
-	HorizontalAlignment = Enum.HorizontalAlignment.Center }, hud)
-local hudCredits = text(hud, "CR 0", 18, THEME.Gold, { Size = UDim2.new(0, 110, 1, 0), Font = Enum.Font.GothamBold })
-local hudRP = text(hud, "RP 0", 18, THEME.Accent, { Size = UDim2.new(0, 80, 1, 0), Font = Enum.Font.GothamBold })
-local hudRank = text(hud, "Garage Tinkerer", 15, THEME.Text, { Size = UDim2.new(0, 200, 1, 0), Font = Enum.Font.GothamBold })
-local hudNation = text(hud, "", 15, THEME.Good, { Size = UDim2.new(0, 110, 1, 0), Font = Enum.Font.GothamBold })
+-- Status line: the most urgent thing about the garage right now
+task.spawn(function()
+	while true do
+		local d = state.Data
+		local latest
+		for _, des in ipairs((d and d.Designs) or {}) do
+			if (des.ReadyAt or 0) > os.time() and (not latest or des.ReadyAt > latest.ReadyAt) then
+				latest = des
+			end
+		end
+		if latest then
+			hudStatus.Visible = true
+			hudStatusEdge.BackgroundColor3 = C.Amber
+			hudStatusText.Text = latest.Name .. " calibrating   " .. Kit.time(latest.ReadyAt - os.time())
+		else
+			hudStatus.Visible = false
+		end
+		task.wait(1)
+	end
+end)
 
-local dock = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 150, 0, 420), Position = UDim2.new(0, 14, 0, 72) }, gui)
-list(dock, 8)
+---------------------------------------------------------------- Layout: wide vs compact
+local function layout()
+	local vp = workspace.CurrentCamera.ViewportSize
+	local s = state.Settings.Scale
+	rootScale.Scale = s
+	root.Size = UDim2.new(1 / s, 0, 1 / s, 0) -- UIScale shrinks the frame; enlarge it so it still fills the screen
+	local w, h = vp.X / s, vp.Y / s
+	compact = w < 980 or h < 540
+	rail.Visible = not compact
+	bottom.Visible = compact
+	local left = compact and 0 or RAIL_W
+	local foot = compact and 56 or 0
+	overlay.Position = UDim2.new(0, left, 0, 0)
+	overlay.Size = UDim2.new(1, -left, 1, -foot)
+	hudStats.Position = UDim2.new(0, left + 12, 0, 12)
+	hudStatus.Position = UDim2.new(0.5, left / 2, 0, compact and 72 or 16)
+	hudActions.Position = UDim2.new(1, -12, 0.5, compact and -28 or 0)
+	hudActions.Size = UDim2.new(0, compact and 150 or 168, 0, 0)
+	topStats.Visible = w > 1100
+	toastHost.Position = UDim2.new(1, -16, 0, compact and 72 or 76)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
 
----------------------------------------------------------------- Focus picker
-local focusWin, focusBody = window("Focus", "CHOOSE YOUR FIELD", 760, 520)
-local function renderFocus()
-	clear(focusBody)
-	text(focusBody, "Every legend starts in a garage. Pick your first field. A second unlocks at Defense Startup, a third at National Program Lead.", 16, THEME.Dim, { Size = UDim2.new(1, 0, 0, 44) })
-	local grid = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 380) }, focusBody)
-	new("UIGridLayout", { CellSize = UDim2.new(0, 226, 0, 180), CellPadding = UDim2.new(0, 10, 0, 10) }, grid)
+---------------------------------------------------------------- Dialogs used across screens
+local function fieldPicker(firstTime)
+	local _, s = dialog(firstTime and "Choose your first field" or "Fields", 760, { noClose = firstTime, kicker = firstTime and "Welcome to Frontier Dominion" or nil,
+		kickerColor = C.Orange })
+	Kit.label(s, "Every company starts with one field. A second unlocks at Defense Startup, a third at National Program Lead.", "dim")
+	local cols = Kit.columns(s, { 1, 1.3 }, 24, 560)
+	local listCol, detail = cols[1], cols[2]
+	listCol.UIListLayout.Padding = UDim.new(0, 4)
+	local selected = Config.FocusOrder[1]
 	for _, key in ipairs(Config.FocusOrder) do
-		local f = Config.Focuses[key]
-		local owned = state.Data and table.find(state.Data.Focuses, key)
-		local card = new("Frame", { BackgroundColor3 = THEME.Panel }, grid)
-		corner(card, 12)
-		stroke(card, owned and THEME.Good or THEME.Line, 1.5)
-		local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -24, 1, -20), Position = UDim2.new(0, 12, 0, 10) }, card)
-		list(inner, 6)
-		text(inner, f.Display, 20, THEME.Text, { Font = Enum.Font.GothamBlack })
-		text(inner, f.Blurb, 14, THEME.Dim, { Size = UDim2.new(1, 0, 0, 56) })
-		button(inner, owned and "UNLOCKED" or "CHOOSE", owned and THEME.Good or THEME.Accent, function()
+		if not (state.Data and table.find(state.Data.Focuses, key)) then
+			selected = key
+			break
+		end
+	end
+	local rows = {}
+	local function renderDetail()
+		Kit.clear(detail)
+		local f = Config.Focuses[selected]
+		local owned = state.Data and table.find(state.Data.Focuses, selected)
+		Kit.label(detail, f.Display, "heading", { TextSize = 22 })
+		Kit.label(detail, f.Blurb, "body")
+		Kit.label(detail, "Test ranges, contracts and investors all respond to what you build here.", "small")
+		local b = Kit.button(detail, owned and "Already unlocked" or ("Choose " .. f.Display), owned and "secondary" or "primary", function()
 			if owned then
 				return
 			end
-			local r = call("ChooseFocus", key)
+			local r = call("ChooseFocus", selected)
 			if r.Ok then
-				state.Focus = key
-				toast("Field unlocked: " .. f.Display .. ". Open ARC and describe your first design!", THEME.Good)
-				openOnly("ARC")
-				renderARC()
+				state.Focus = selected
+				closeDialog()
+				toast(f.Display .. " unlocked. Describe your first design to ARC.", "good")
+				open("Engineering")
 			end
-		end, { Size = UDim2.new(1, 0, 0, 34) })
-	end
-end
-
----------------------------------------------------------------- ARC terminal
-local arcWin, arcBody = window("ARC", "ARC · CO-ENGINEER", 720, 620)
-local promptBox, scoreBar, scoreText, tipsText, focusRow, resultFrame
-function renderARC()
-	clear(arcBody)
-	focusRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36) }, arcBody)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, focusRow)
-	for _, key in ipairs((state.Data and state.Data.Focuses) or {}) do
-		state.Focus = state.Focus or key
-		button(focusRow, Config.Focuses[key].Display, state.Focus == key and THEME.Accent or THEME.Line, function()
-			state.Focus = key
-			renderARC()
-		end, { Size = UDim2.new(0, 170, 0, 32), TextSize = 14 })
-	end
-	text(arcBody, "Describe what you want. Be specific: role, environment, priority, a number, and two or more traits.", 14, THEME.Dim, { Size = UDim2.new(1, 0, 0, 36) })
-	promptBox = new("TextBox", {
-		Text = "", PlaceholderText = "e.g. Build a quiet long-range recon drone for mountain canyons, battery over speed, under 1500 credits",
-		ClearTextOnFocus = false, MultiLine = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top, TextSize = 16, Font = Enum.Font.Code, TextColor3 = THEME.Text,
-		PlaceholderColor3 = THEME.Dim, BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 90),
-	}, arcBody)
-	corner(promptBox, 8)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingRight = UDim.new(0, 10) }, promptBox)
-
-	local scoreRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24) }, arcBody)
-	scoreText = text(scoreRow, "Prompt Score 0", 15, THEME.Text, { Size = UDim2.new(0, 160, 1, 0), Font = Enum.Font.GothamBold })
-	local bg = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, -170, 0, 12), Position = UDim2.new(0, 170, 0, 6) }, scoreRow)
-	corner(bg, 6)
-	scoreBar = new("Frame", { BackgroundColor3 = THEME.Accent, Size = UDim2.new(0, 0, 1, 0) }, bg)
-	corner(scoreBar, 6)
-	tipsText = text(arcBody, "", 14, THEME.Dim, { Size = UDim2.new(1, 0, 0, 40) })
-
-	promptBox:GetPropertyChangedSignal("Text"):Connect(function()
-		local a = ARC.Analyze(promptBox.Text)
-		scoreText.Text = "Prompt Score " .. a.Score
-		TweenService:Create(scoreBar, TweenInfo.new(0.2), { Size = UDim2.new(a.Score / 100, 0, 1, 0),
-			BackgroundColor3 = a.Score >= 80 and THEME.Gold or (a.Score >= 50 and THEME.Accent or THEME.Dim) }):Play()
-		tipsText.Text = a.Notes[1] or "Strong prompt. ARC is ready."
-	end)
-
-	local actions = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40) }, arcBody)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, actions)
-	button(actions, "ASK ARC", THEME.Accent, function()
-		if not state.Focus then
-			toast("Choose a field first", THEME.Bad)
-			return
+		end, { Size = UDim2.new(1, 0, 0, 48), AutomaticSize = Enum.AutomaticSize.None })
+		if owned then
+			Kit.setEnabled(b, false)
 		end
-		local r = call("ArcDraft", promptBox.Text, state.Focus)
-		if r.Ok then
-			state.Draft = r
-			renderDraft(r)
+		for k, row in pairs(rows) do
+			row.BackgroundTransparency = k == selected and 0 or 1
+			row.Marker.Visible = k == selected
 		end
-	end)
-	button(actions, "REFINE", THEME.Line, function()
-		if not state.Draft then
-			toast("Ask ARC first, then refine (e.g. 'trade speed for stealth')", THEME.Bad)
-			return
-		end
-		local r = call("ArcDraft", "", state.Focus, promptBox.Text)
-		if r.Ok then
-			state.Draft = r
-			renderDraft(r)
-		end
-	end, { TextColor3 = THEME.Text })
-
-	resultFrame = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, arcBody)
-	corner(resultFrame, 10)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, resultFrame)
-	list(resultFrame, 6)
-	if state.Draft then
-		renderDraft(state.Draft)
-	end
-end
-
-function renderDraft(r)
-	clear(resultFrame)
-	text(resultFrame, r.Name .. "  ·  " .. r.Eval.Rarity .. "  ·  Overall " .. r.Eval.Overall, 20, RARITY_COLOR[r.Eval.Rarity], { Font = Enum.Font.GothamBlack })
-	text(resultFrame, "Prompt Score " .. r.Score .. "  →  +" .. math.floor(r.Score / 5) .. "% stats   |   Refines left: " .. r.PassesLeft, 14, THEME.Gold)
-	statBars(resultFrame, r.Eval.Stats)
-	local parts = {}
-	for _, p in ipairs(r.Parts) do
-		table.insert(parts, p.Slot .. ": " .. p.Name .. " (T" .. p.Tier .. ")")
-	end
-	text(resultFrame, table.concat(parts, "\n"), 13, THEME.Dim, { Size = UDim2.new(1, 0, 0, 6 * 17) })
-	for _, line in ipairs(r.Lines) do
-		text(resultFrame, line, 14, THEME.Text, { Size = UDim2.new(1, 0, 0, 20) })
-	end
-	button(resultFrame, "BUILD · " .. fmt(r.Eval.Cost) .. " CR", THEME.Good, function()
-		local b = call("BuildDesign")
-		if b.Ok then
-			state.Draft = nil
-			arcWin.Visible = false
-			toast("Fabrication started: " .. b.Design.Name, THEME.Good)
-		end
-	end, { Size = UDim2.new(1, 0, 0, 40) })
-end
-
----------------------------------------------------------------- Designs
-local designsWin, designsBody = window("Designs", "DESIGN LIBRARY", 760, 600)
-local function renderDesigns()
-	clear(designsBody)
-	local data = state.Data
-	if not data or #data.Designs == 0 then
-		text(designsBody, "No designs yet. Open ARC and describe your first machine.", 16, THEME.Dim)
-		return
-	end
-	for i = #data.Designs, 1, -1 do
-		local d = data.Designs[i]
-		local card = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, designsBody)
-		corner(card, 10)
-		stroke(card, RARITY_COLOR[d.Eval.Rarity] or THEME.Line, 1.2)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
-		list(card, 6)
-		local wait = (d.ReadyAt or 0) - os.time()
-		text(card, d.Name .. "  ·  " .. Config.Focuses[d.Focus].Display .. "  ·  " .. d.Eval.Rarity .. " " .. d.Eval.Overall
-			.. (wait > 0 and ("   (calibrating " .. wait .. "s)") or ""), 17, THEME.Text, { Font = Enum.Font.GothamBold })
-		local tests = {}
-		for k, v in pairs(d.Tests or {}) do
-			table.insert(tests, k:gsub("_", " ") .. " " .. v)
-		end
-		if #tests > 0 then
-			text(card, table.concat(tests, "  ·  "), 13, THEME.Dim)
-		end
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34) }, card)
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, row)
-		for li, lvl in ipairs({ "Bronze", "Silver", "Gold" }) do
-			button(row, "TEST " .. lvl, ({ Color3.fromRGB(205, 127, 50), Color3.fromRGB(190, 195, 205), THEME.Gold })[li], function()
-				designsWin.Visible = false
-				toast("Heading to the range...", THEME.Accent)
-				call("RunTest", d.Id, li)
-			end, { Size = UDim2.new(0, 110, 0, 30), TextSize = 13 })
-		end
-		button(row, "EXHIBIT", THEME.Accent, function()
-			local r = call("Exhibit", d.Id)
-			if r.Ok then
-				toast(d.Name .. " is on your booth. Expo in " .. math.max(0, r.NextExpo) .. "s", THEME.Good)
-			end
-		end, { Size = UDim2.new(0, 100, 0, 30), TextSize = 13 })
-		button(row, "LICENSE", THEME.Line, function()
-			state.LicenseDesign = d
-			openOnly("Deals")
-			renderDeals()
-		end, { Size = UDim2.new(0, 90, 0, 30), TextSize = 13, TextColor3 = THEME.Text })
-		button(row, "SCRAP", THEME.Bad, function()
-			local r = call("Scrap", d.Id)
-			if r.Ok then
-				toast("Scrapped for " .. r.Refund .. " credits")
-			end
-		end, { Size = UDim2.new(0, 70, 0, 30), TextSize = 13 })
-	end
-end
-
----------------------------------------------------------------- Contracts + missions
-local contractsWin, contractsBody = window("Contracts", "CONTRACT BOARD", 720, 600)
-local function renderContracts()
-	clear(contractsBody)
-	text(contractsBody, "DAILY MISSIONS", 16, THEME.Gold, { Font = Enum.Font.GothamBlack })
-	for i, m in ipairs((state.Data and state.Data.Missions) or {}) do
-		local row = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 44) }, contractsBody)
-		corner(row, 8)
-		text(row, m.Text .. "  (" .. m.Progress .. "/" .. m.Goal .. ")  +" .. m.Credits .. " CR", 15, m.Claimed and THEME.Dim or THEME.Text,
-			{ Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(1, -150, 0, 24) })
-		if not m.Claimed and m.Progress >= m.Goal then
-			button(row, "CLAIM", THEME.Good, function()
-				call("ClaimMission", i)
-			end, { Size = UDim2.new(0, 110, 0, 30), Position = UDim2.new(1, -122, 0, 7) })
-		end
-	end
-	text(contractsBody, "OPEN CONTRACTS", 16, THEME.Gold, { Font = Enum.Font.GothamBlack })
-	local r = call("GetContracts")
-	for _, c in ipairs(r.Contracts or {}) do
-		local card = new("Frame", { BackgroundColor3 = THEME.Panel, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, contractsBody)
-		corner(card, 10)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingRight = UDim.new(0, 12) }, card)
-		list(card, 6)
-		text(card, c.Client .. " wants " .. c.Units .. " × " .. Config.Focuses[c.Focus].Display, 17, THEME.Text, { Font = Enum.Font.GothamBold })
-		text(card, c.Stat .. " ≥ " .. c.Min .. "   ·   Pays " .. fmt(c.Reward) .. " CR, " .. c.Rep .. " rep, " .. c.Influence .. " nation influence", 14, THEME.Dim)
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32) }, card)
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, row)
-		for _, d in ipairs((state.Data and state.Data.Designs) or {}) do
-			if d.Focus == c.Focus and (d.Eval.Stats[c.Stat] or 0) >= c.Min then
-				button(row, "DELIVER " .. d.Name, THEME.Good, function()
-					local res = call("Deliver", c.Id, d.Id)
-					if res.Ok then
-						toast("Delivered! +" .. fmt(res.Payout) .. " CR (production " .. fmt(res.Production) .. ")", THEME.Good)
-						renderContracts()
-					end
-				end, { Size = UDim2.new(0, 220, 0, 30), TextSize = 13 })
-			end
-		end
-	end
-end
-
----------------------------------------------------------------- Nation Command (trading-desk style dashboard)
-local nationWin, nationBody = window("Nation", "NATION COMMAND", 800, 620)
-local function renderNation()
-	clear(nationBody)
-	local r = call("GetNation")
-	if not r.Ok then
-		return
-	end
-	local days = math.floor(r.SecondsLeft / 86400)
-	local hours = math.floor((r.SecondsLeft % 86400) / 3600)
-	text(nationBody, "SEASON " .. r.Season .. "  ·  " .. days .. "d " .. hours .. "h left  ·  next expo in " .. r.NextExpo .. "s", 15, THEME.Dim)
-	local top = r.Nations[1] and r.Nations[1].Influence or 1
-	for i, n in ipairs(r.Nations) do
-		local row = new("Frame", { BackgroundColor3 = n.Nation == r.MyNation and Color3.fromRGB(16, 40, 30) or THEME.Panel, Size = UDim2.new(1, 0, 0, 30) }, nationBody)
-		corner(row, 6)
-		text(row, i .. ". " .. n.Nation .. "  (" .. n.Continent .. ")", 14, n.Nation == r.MyNation and THEME.Good or THEME.Text,
-			{ Position = UDim2.new(0, 10, 0, 5), Size = UDim2.new(0, 260, 0, 20), Font = Enum.Font.GothamBold })
-		local bg = new("Frame", { BackgroundColor3 = THEME.Bg, Size = UDim2.new(1, -400, 0, 10), Position = UDim2.new(0, 280, 0, 10) }, row)
-		local fill = new("Frame", { BackgroundColor3 = n.Nation == r.MyNation and THEME.Good or THEME.Accent, Size = UDim2.new(0, 0, 1, 0), BorderSizePixel = 0 }, bg)
-		TweenService:Create(fill, TweenInfo.new(0.8, Enum.EasingStyle.Quart), { Size = UDim2.new(top > 0 and n.Influence / top or 0, 0, 1, 0) }):Play()
-		text(row, fmt(n.Influence), 14, THEME.Text, { Position = UDim2.new(1, -110, 0, 5), Size = UDim2.new(0, 100, 0, 20), TextXAlignment = Enum.TextXAlignment.Right })
-	end
-	text(nationBody, "TOP CONTRIBUTORS IN THIS SERVER", 15, THEME.Gold, { Font = Enum.Font.GothamBlack })
-	for i, c in ipairs(r.Contributors) do
-		if i > 8 then
-			break
-		end
-		text(nationBody, i .. ". " .. c.Name .. "  ·  " .. fmt(c.Value) .. " influence", 14, THEME.Text)
-	end
-end
-
----------------------------------------------------------------- Deals (licensing)
-local dealsWin, dealsBody = window("Deals", "DEALS · LICENSE A BLUEPRINT", 640, 520)
-function renderDeals()
-	clear(dealsBody)
-	local d = state.LicenseDesign
-	if not d then
-		text(dealsBody, "Pick LICENSE on a design in your library first.", 15, THEME.Dim)
-		return
-	end
-	text(dealsBody, "Offer " .. d.Name .. " to a player in your nation (continent from Prime Contractor). They build it, you earn a royalty on every contract they deliver.", 15, THEME.Dim, { Size = UDim2.new(1, 0, 0, 60) })
-	local pct = 10
-	local pctLabel = text(dealsBody, "Royalty: 10%", 16, THEME.Gold, { Font = Enum.Font.GothamBold })
-	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34) }, dealsBody)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, row)
-	for _, v in ipairs({ 5, 10, 15, 20, 30 }) do
-		button(row, v .. "%", THEME.Line, function()
-			pct = v
-			pctLabel.Text = "Royalty: " .. v .. "%"
-		end, { Size = UDim2.new(0, 70, 0, 30), TextColor3 = THEME.Text })
-	end
-	for _, p in ipairs(Players:GetPlayers()) do
-		if p ~= player and p.Team == player.Team then
-			button(dealsBody, "OFFER TO " .. p.DisplayName, THEME.Accent, function()
-				local r = call("OfferLicense", p.UserId, d.Id, pct)
-				if r.Ok then
-					toast("Offer sent to " .. p.DisplayName, THEME.Good)
-				end
-			end, { Size = UDim2.new(1, 0, 0, 36) })
-		end
-	end
-end
-Remotes.LicenseOffer.OnClientEvent:Connect(function(o)
-	local f = new("Frame", { BackgroundColor3 = THEME.Bg, Size = UDim2.new(0, 420, 0, 150), Position = UDim2.new(1, -440, 1, -170) }, gui)
-	corner(f, 12)
-	stroke(f, THEME.Gold, 1.5)
-	text(f, o.From .. " offers you a license for " .. o.Name .. " (" .. o.Rarity .. " " .. o.Overall .. ") at " .. o.Pct .. "% royalty.", 15, THEME.Text,
-		{ Position = UDim2.new(0, 14, 0, 12), Size = UDim2.new(1, -28, 0, 70) })
-	button(f, "ACCEPT", THEME.Good, function()
-		call("RespondLicense", o.OfferId, true)
-		f:Destroy()
-	end, { Position = UDim2.new(0, 14, 1, -50) })
-	button(f, "DECLINE", THEME.Bad, function()
-		call("RespondLicense", o.OfferId, false)
-		f:Destroy()
-	end, { Position = UDim2.new(1, -174, 1, -50) })
-	task.delay(55, function()
-		if f.Parent then
-			f:Destroy()
-		end
-	end)
-end)
-
----------------------------------------------------------------- Shop
-local shopWin, shopBody = window("Shop", "SUPPLY DEPOT", 640, 600)
-local PASS_TEXT = {
-	StarterLab = "Starter Lab · 5,000 credits + Tier II kit",
-	PrivateRange = "Private Test Range · no queue",
-	SecondBay = "Second Build Bay · +1 bay at every rank",
-	FastFab = "Fast Fabrication · builds 2x faster",
-	ArcPro = "ARC Pro · +2 refinement passes",
-}
-local function renderShop()
-	clear(shopBody)
-	text(shopBody, "Robux saves time. It never unlocks parts above your rank.", 14, THEME.Dim)
-	for _, key in ipairs({ "StarterLab", "PrivateRange", "SecondBay", "FastFab", "ArcPro" }) do
-		button(shopBody, PASS_TEXT[key] .. "  ·  R$ " .. Config.GamePasses[key].Price, THEME.Accent, function()
-			call("BuyPass", key)
-		end, { Size = UDim2.new(1, 0, 0, 40), TextSize = 14 })
-	end
-	for _, key in ipairs({ "CreditsS", "CreditsM", "CreditsL", "CreditsXL", "ExpoSpotlight", "FinishBuild" }) do
-		local p = Config.Products[key]
-		local label = p.Credits and (fmt(p.Credits) .. " credits") or (key == "ExpoSpotlight" and "Expo Spotlight" or "Finish build now")
-		button(shopBody, label .. "  ·  R$ " .. p.Price, THEME.Gold, function()
-			call("BuyProduct", key)
-		end, { Size = UDim2.new(1, 0, 0, 40), TextSize = 14 })
-	end
-end
-
----------------------------------------------------------------- Travel
-local travelWin, travelBody = window("Travel", "FAST TRAVEL", 420, 460)
-local function renderTravel()
-	clear(travelBody)
-	for _, where in ipairs({ "Garage", "Expo" }) do
-		button(travelBody, where:upper(), THEME.Accent, function()
-			call("Travel", where)
-			travelWin.Visible = false
-		end, { Size = UDim2.new(1, 0, 0, 40) })
 	end
 	for _, key in ipairs(Config.FocusOrder) do
-		button(travelBody, Config.Focuses[key].Display:upper() .. " RANGE", THEME.Line, function()
+		local f = Config.Focuses[key]
+		local owned = state.Data and table.find(state.Data.Focuses, key)
+		local row = new("TextButton", { AutoButtonColor = false, Text = "", BackgroundColor3 = C.Steel700, BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 48) }, listCol)
+		Kit.corner(row, 2)
+		new("Frame", { Name = "Marker", BackgroundColor3 = C.Amber, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Visible = false }, row)
+		Kit.label(row, f.Display, "bold", { Position = UDim2.new(0, 16, 0, 0), Size = UDim2.new(1, -110, 1, 0), AutomaticSize = Enum.AutomaticSize.None,
+			TextYAlignment = Enum.TextYAlignment.Center })
+		if owned then
+			local c = Kit.chip(row, "Unlocked", "pass")
+			c.AnchorPoint = Vector2.new(1, 0.5)
+			c.Position = UDim2.new(1, -10, 0.5, 0)
+		end
+		row.Activated:Connect(function()
+			selected = key
+			renderDetail()
+		end)
+		rows[key] = row
+	end
+	renderDetail()
+end
+
+function travelDialog()
+	local _, s = dialog("Travel", 420)
+	for _, where in ipairs({ "Garage", "Expo" }) do
+		Kit.button(s, where == "Expo" and "Expo hall" or "My garage", "secondary", function()
+			call("Travel", where)
+			closeDialog()
+		end, { Size = UDim2.new(1, 0, 0, 46), AutomaticSize = Enum.AutomaticSize.None })
+	end
+	Kit.label(s, "Test ranges", "label")
+	for _, key in ipairs(Config.FocusOrder) do
+		Kit.button(s, Config.Focuses[key].Display .. " range", "secondary", function()
 			call("Travel", key)
-			travelWin.Visible = false
-		end, { Size = UDim2.new(1, 0, 0, 40), TextColor3 = THEME.Text })
+			closeDialog()
+		end, { Size = UDim2.new(1, 0, 0, 46), AutomaticSize = Enum.AutomaticSize.None })
 	end
 end
 
----------------------------------------------------------------- Dock buttons
-local renderers = {
-	ARC = renderARC, Designs = renderDesigns, Contracts = renderContracts, Nation = renderNation,
-	Shop = renderShop, Travel = renderTravel, Focus = renderFocus, Deals = renderDeals,
-}
-local function open(name)
-	if windows[name].Visible then
-		windows[name].Visible = false
-		return
+local function licenceDialog(design)
+	local _, s = dialog("License " .. design.Name, 520)
+	Kit.label(s, "Offer this blueprint to a player in your nation (your continent from Prime Contractor). They build it; you earn a royalty on every contract they deliver.", "dim")
+	local pct = 10
+	local pctLabel = Kit.label(s, "Royalty 10%", "data")
+	local row = Kit.hstack(s, 8)
+	for _, v in ipairs({ 5, 10, 15, 20, 30 }) do
+		Kit.button(row, v .. "%", "secondary", function()
+			pct = v
+			pctLabel.Text = "Royalty " .. v .. "%"
+		end, { Size = UDim2.new(0, 64, 0, 44), AutomaticSize = Enum.AutomaticSize.None })
 	end
-	openOnly(name)
-	renderers[name]()
+	local any = false
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player and p.Team == player.Team then
+			any = true
+			Kit.button(s, "Offer to " .. p.DisplayName, "secondary", function()
+				local r = call("OfferLicense", p.UserId, design.Id, pct)
+				if r.Ok then
+					toast("Offer sent to " .. p.DisplayName .. ".", "good")
+					closeDialog()
+				end
+			end, { Size = UDim2.new(1, 0, 0, 46), AutomaticSize = Enum.AutomaticSize.None })
+		end
+	end
+	if not any then
+		Kit.label(s, "Nobody from your nation is on this server right now.", "small")
+	end
 end
-for _, entry in ipairs({ { "ARC", "ARC" }, { "Designs", "DESIGNS" }, { "Contracts", "CONTRACTS" }, { "Nation", "NATION" },
-	{ "Travel", "TRAVEL" }, { "Focus", "FIELDS" }, { "Shop", "SHOP" } }) do
-	button(dock, entry[2], entry[1] == "Shop" and THEME.Gold or THEME.Panel, function()
-		open(entry[1])
-	end, { Size = UDim2.new(1, 0, 0, 44), TextColor3 = entry[1] == "Shop" and THEME.Bg or THEME.Text })
-end
+
+---------------------------------------------------------------- Context shared with screens
+ctx = {
+	Kit = Kit, Theme = Theme, Config = Config, ARC = ARC, UnitBuilder = UnitBuilder, Remotes = Remotes, player = player,
+	state = state, call = call, toast = toast, open = open, refresh = refresh, dialog = dialog, closeDialog = closeDialog,
+	fieldPicker = fieldPicker, travelDialog = travelDialog, licenceDialog = licenceDialog, layout = layout,
+	isCompact = function()
+		return compact
+	end,
+}
 
 Remotes.OpenUI.OnClientEvent:Connect(function(which)
 	if which == "OpenContracts" then
 		open("Contracts")
 	elseif which == "OpenCommand" then
-		open("Nation")
+		open("Country")
 	elseif which == "Travel" then
-		open("Travel")
+		travelDialog()
 	end
 end)
 
@@ -591,39 +541,47 @@ end)
 Remotes.Data.OnClientEvent:Connect(function(data)
 	local first = state.Data == nil
 	state.Data = data
-	hudCredits.Text = "CR " .. fmt(data.Credits)
-	hudRP.Text = "RP " .. fmt(data.RP)
-	hudRank.Text = data.RankName .. (data.NextRep and ("  " .. fmt(data.Rep) .. "/" .. fmt(data.NextRep)) or "")
-	hudNation.Text = data.Nation or ""
-	if first and #data.Focuses == 0 then
-		openOnly("Focus")
-		renderFocus()
-		toast("Welcome to AUTONOMA. Your nation: " .. tostring(data.Nation), THEME.Good)
+	if not state.Focus and data.Focuses[1] then
+		state.Focus = data.Focuses[1]
 	end
-	if windows.Designs.Visible then
-		renderDesigns()
+	updateHud()
+	if first then
+		toast("Welcome to " .. Config.GameName .. ". You build for " .. tostring(data.Nation) .. ".", "good")
+		if #data.Focuses == 0 then
+			fieldPicker(true)
+		end
+	elseif current and screens[current].LiveData then
+		refresh()
 	end
 end)
 
----------------------------------------------------------------- Build FX + tests
+---------------------------------------------------------------- Build FX, tests, expo
 Remotes.BuildFX.OnClientEvent:Connect(function(info)
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if info.Owner ~= player.UserId and (not root or (root.Position - info.CFrame.Position).Magnitude > 350) then
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if info.Owner ~= player.UserId and (not hrp or (hrp.Position - info.CFrame.Position).Magnitude > 350) then
 		return
+	end
+	if info.Owner == player.UserId then
+		open("Garage")
+		if state.Settings.SkipCinematic then
+			toast(info.Name .. " assembled. " .. info.Rarity .. ", overall " .. info.Overall .. ".", "good")
+			return
+		end
 	end
 	task.spawn(AssemblyFX.Play, info, function(isMine)
 		if isMine then
-			toast(info.Name .. " assembled · " .. info.Rarity .. " · Overall " .. info.Overall, RARITY_COLOR[info.Rarity])
+			toast(info.Name .. " assembled. " .. info.Rarity .. ", overall " .. info.Overall .. ".", "good")
 		end
 	end)
 end)
 
 local camConn
 Remotes.TestFX.OnClientEvent:Connect(function(info)
+	open("Garage")
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
-	toast(info.Name .. " · " .. info.Level .. " test starting", THEME.Accent)
+	toast(info.Name .. ": " .. info.Level .. " test starting.", "info")
 	if camConn then
 		camConn:Disconnect()
 	end
@@ -637,35 +595,75 @@ Remotes.TestFX.OnClientEvent:Connect(function(info)
 	end)
 end)
 
-local resultWin, resultBody = window("Result", "TEST TELEMETRY", 520, 420)
 Remotes.TestResult.OnClientEvent:Connect(function(r)
 	if camConn then
 		camConn:Disconnect()
 		camConn = nil
 	end
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-	openOnly("Result")
-	clear(resultBody)
-	text(resultBody, r.Name .. " · " .. r.Level .. ": " .. (r.Passed and "PASS" or "FAIL"), 24, r.Passed and THEME.Good or THEME.Bad, { Font = Enum.Font.GothamBlack })
+	local _, s = dialog(r.Name .. " · " .. r.Level, 520, { kicker = r.Passed and "Test passed" or "Test failed", kickerColor = r.Passed and C.Green or C.Red })
+	local rows = {}
 	for _, line in ipairs(r.Report) do
-		text(resultBody, line.Stat .. ": " .. line.Value .. " / needed " .. line.Needed, 16, line.Value >= line.Needed and THEME.Good or THEME.Bad)
+		local ok = line.Value >= line.Needed
+		table.insert(rows, { line.Stat, { text = tostring(line.Value), role = "data" }, { text = tostring(line.Needed), role = "data", color = C.Steel300 },
+			function(cell)
+				local c = Kit.chip(cell, ok and "Pass" or "Fail", ok and "pass" or "fail")
+				c.AnchorPoint = Vector2.new(1, 0.5)
+				c.Position = UDim2.new(1, 0, 0.5, 0)
+			end })
 	end
+	Kit.table(s, { { "Measure", 0.4 }, { "Result", 0.2, "right" }, { "Needed", 0.2, "right" }, { "", 0.2, "right" } }, rows)
 	if not r.Passed then
-		text(resultBody, "ARC: it gave out on " .. string.lower(r.FailedStat) .. ". Try a prompt that prioritises it.", 15, THEME.Dim, { Size = UDim2.new(1, 0, 0, 40) })
+		Kit.notice(s, "ARC", "It gave out on " .. string.lower(r.FailedStat) .. ". Ask for a design that puts " .. string.lower(r.FailedStat) .. " first.", C.Blue)
 	end
 	local rewards = {}
 	for k, v in pairs(r.Reward) do
-		table.insert(rewards, "+" .. v .. " " .. k)
+		table.insert(rewards, "+" .. Kit.fmt(v) .. " " .. k)
 	end
-	text(resultBody, (r.FirstPass and "FIRST PASS BONUS  " or "") .. table.concat(rewards, "  "), 16, THEME.Gold, { Font = Enum.Font.GothamBold })
+	if #rewards > 0 then
+		Kit.label(s, (r.FirstPass and "First pass bonus   " or "") .. table.concat(rewards, "   "), "data", { TextColor3 = C.Amber })
+	end
+	Kit.button(s, "Back to the garage", "secondary", closeDialog, { Size = UDim2.new(1, 0, 0, 46), AutomaticSize = Enum.AutomaticSize.None })
 end)
 
 Remotes.ExpoResult.OnClientEvent:Connect(function(r)
-	openOnly("Result")
-	clear(resultBody)
-	text(resultBody, r.Nation:upper() .. " EXPO RESULTS", 22, THEME.Gold, { Font = Enum.Font.GothamBlack })
+	state.LastExpo = r
+	local _, s = dialog(r.Nation .. " expo results", 600, { kicker = "Expo closed" })
+	local rows = {}
 	for _, row in ipairs(r.Results) do
-		text(resultBody, "#" .. row.Place .. "  " .. row.Design .. " by " .. row.Player .. "  ·  " .. row.Investor .. "  ·  +" .. fmt(row.Credits) .. " CR", 15,
-			row.Place == 1 and THEME.Gold or THEME.Text, { Size = UDim2.new(1, 0, 0, 22) })
+		table.insert(rows, { { text = tostring(row.Place), role = "data" }, row.Design, row.Player, row.Investor, { text = Kit.fmt(row.Credits) .. " CR", role = "data" },
+			highlight = row.Player == player.DisplayName or row.Player == player.Name })
+	end
+	Kit.table(s, { { "#", 0.08 }, { "Design", 0.27 }, { "Company", 0.25 }, { "Investor", 0.22 }, { "Prize", 0.18, "right" } }, rows)
+	if current == "Exhibitions" then
+		refresh()
 	end
 end)
+
+Remotes.LicenseOffer.OnClientEvent:Connect(function(o)
+	local card = new("Frame", { BackgroundColor3 = C.Charcoal, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, compact and -72 or -16),
+		Size = UDim2.new(0, 380, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 40 }, root)
+	Kit.corner(card, 3)
+	new("Frame", { BackgroundColor3 = C.Amber, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), ZIndex = 40 }, card)
+	local s = Kit.vstack(card, 10)
+	Kit.pad(s, 14, 16, 14, 18)
+	Kit.label(s, "Licence offer", "label")
+	Kit.label(s, o.From .. " offers you " .. o.Name .. " (" .. o.Rarity .. ", overall " .. o.Overall .. ") for a " .. o.Pct .. "% royalty.", "body")
+	local row = Kit.hstack(s, 8)
+	Kit.button(row, "Accept", "primary", function()
+		call("RespondLicense", o.OfferId, true)
+		card:Destroy()
+	end)
+	Kit.button(row, "Decline", "ghost", function()
+		call("RespondLicense", o.OfferId, false)
+		card:Destroy()
+	end)
+	task.delay(55, function()
+		if card.Parent then
+			card:Destroy()
+		end
+	end)
+end)
+
+layout()
+open("Garage")

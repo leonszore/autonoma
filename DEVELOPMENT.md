@@ -18,7 +18,7 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D2 | 2026-12-06 | Server-authoritative: client sends intents, server validates and owns all numbers | Anti-exploit | Active |
 | D3 | 2026-12-06 | All remotes go through `guarded()` in Main (rate limit + pcall + `{Ok, Error}` result shape) | One place for security and error handling | Active |
 | D4 | 2026-12-06 | ARC is a rule engine in shared Luau; an LLM is an optional, server-only add-on returning numbers only | Works free, offline, filter-safe | Active |
-| D5 | 2026-12-06 | UI built in code (Client.client.lua helpers + THEME) | Editable by AI; revisit with D11 | Active, under review |
+| D5 | 2026-12-06 | UI built in code (Client.client.lua helpers + THEME) | Editable by AI; revisit with D11 | Superseded by D22 |
 | D6 | 2026-12-06 | All visual effects client-side; server only moves units during tests | Performance, bandwidth | Active |
 | D7 | 2026-12-06 | ProfileStore for saves when installed; raw DataStore fallback | Session locking prevents duplication | Active (fallback in use) |
 | D8 | 2026-12-06 | Fictional nations, companies and organisations only; payloads abstract, no real weapon specs | Copyright, Roblox policy, ads | Active |
@@ -35,6 +35,9 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D19 | 2026-12-07 | Docs split: DEPENDENCIES.md and TESTING.md are canonical for their topics; this file links to them instead of duplicating | No duplicated, drifting tables | Active |
 | D20 | 2026-12-07 | `main` is protected by process, not by GitHub: branch protection needs GitHub Pro for private repos (HTTP 403). Rule: no direct commits or force-pushes to `main`; merges only via PR Leon approves. Revisit if the repo goes Pro or public | Free plan | Superseded by D21 |
 | D21 | 2026-12-07 | Repo made public (owner's choice); GitHub branch protection on `main`: PR required, no force-push, no deletion. Code stays all rights reserved (no licence file) | Real protection on the free plan; free CI minutes | Active |
+| D22 | 2026-12-07 | Client UI = `UI/Theme.lua` (tokens) + `UI/Kit.lua` (the only place tokens become instances) + one module per screen in `UI/Screens/` + `Client.client.lua` shell (rail, compact bottom bar, garage HUD, overlay, toasts, dialogs). Screens never hard-code colours or fonts | One look everywhere; screens stay small; fixes most of W2 | Active |
+| D23 | 2026-12-07 | Display name is FRONTIER DOMINION (`Config.GameName`). Internal names (`Autonoma` folders, DataStore `AUTONOMA_Player_v1`, repo `autonoma`) stay unchanged | Renaming the DataStore would wipe saves; renaming folders churns every require for no player benefit | Active |
+| D24 | 2026-12-07 | Core chat is hidden while a full-screen menu is open (`SetCoreGuiEnabled(Chat)`), shown again in the garage view | Roblox's chat window covers the rail and ignores `ChatWindowConfiguration` alignment at runtime (tested) | Active |
 
 ## 2. Dependencies and licences
 
@@ -57,7 +60,13 @@ Status key: **Verified** = seen working in a Studio playtest; **Written** = code
 | ARC drafting, evaluation, department lines | ARC.lua, Workshop.lua | Verified |
 | Build + credit deduction + unit placed in bay | Workshop.lua | Verified (server confirmed 29-part unit) |
 | Build cinematic v2 (letterbox, title, fabricator drones, lasers, swarm trails, reveal card) | AssemblyFX.lua, spr | Verified |
-| UI scaling for small screens, centred windows | Client | Verified |
+| UI scaling for small screens, centred windows | Client | Superseded by the v0.3 shell below |
+| UI shell v0.3: rail (wide), bottom bar + More (compact), top stats, garage HUD with calibration status, toasts, dialogs, interface size setting | Client.client.lua, UI/Theme, UI/Kit | Verified (Studio, wide via Small scale and compact) |
+| Field picker (onboarding dialog) | Client.client.lua | Verified |
+| Engineering: ARC brief, live Prompt Score, draft with rotating 3D preview (ViewportFrame + UnitBuilder), spec bars, components table, Build | UI/Screens/Engineering.lua, Workshop (PartIds added to draft) | Verified (2 builds) |
+| Engineering library table + Test level dialog | UI/Screens/Engineering.lua | Verified (render, dialog); Exhibit/License/Scrap actions Written |
+| Company, Contracts, Exhibitions, Country, Marketplace, Settings screens | UI/Screens/*.lua | Verified (render with live data); Deliver, Claim, Exhibit, Buy actions Written |
+| Test result, expo results, licence offer dialogs (new design) | Client.client.lua | Written |
 | Unit detail parts, rotor/wheel spin, blinking lights | UnitBuilder.lua, IdleFX.client.lua | Written |
 | Test ranges + telemetry + rewards | TestRange.lua | Written |
 | Expo every 20 min (3 min in Studio), investors | Economy.lua | Written |
@@ -80,6 +89,12 @@ Status key: **Verified** = seen working in a Studio playtest; **Written** = code
 | B7 | 2026-12-06 | Untested systems listed as "Written" in section 4 | — | Test one by one |
 | B8 | 2026-12-06 | Sound and icon asset IDs are placeholders | Low | Add Creator Store assets |
 | B9 | 2026-12-07 | `guarded()` rate-limit table keeps entries after players leave (W6) | Low (memory) | Open |
+| B10 | 2026-12-07 | Country screen shows the raw season id ("season 1485") | Low (UX) | Open — show a season number relative to launch |
+| B11 | 2026-12-07 | Some garage plots sit partly inside mountain terrain (seen in Corvalia, Tor Velen); the build cinematic camera can clip into rock there | Medium (looks broken) | Open — stage 3 garage rebuild: flatten terrain under plots, camera collision check |
+| B12 | 2026-12-07 | Unit models use cyan Neon accents, against the art direction | Low | Open — stage 3 |
+| B13 | 2026-12-07 | Nav has text only, no icons (Roblox needs uploaded images) | Low | Open — upload icon set via Asset Manager (needs owner OK) |
+| B14 | 2026-12-07 | On very short screens (< 520 px) a notification can touch the top garage button | Low | Open |
+| B15 | 2026-12-07 | Contracts screen re-fetched itself in a loop (GetContracts → Data push → re-render) | High | Fixed 2026-12-07 (not LiveData; per-render page; debounced refresh) |
 
 ## 6. Performance improvements
 
@@ -129,3 +144,4 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 | 2026-12-07 | Commit identity set to GitHub noreply address; branch protection refused on free plan → D20 |
 | 2026-12-07 | Repo `leonszore/autonoma` made public; branch protection on `main` confirmed via API (protected: true) → D21; README rights notice |
 | 2026-12-07 | Visual overhaul stage 1: audit of v0.2.0 (Studio playtest + code), art direction doc, UI design system + 6 screen mockups + phone HUD. No game code changed; implementation waits for approval |
+| 2026-12-07 | v0.3.0 on `feature/ui-design-system`: new UI shell + design system (Theme/Kit/Screens), 7 screens, field picker, dialogs; display name FRONTIER DOMINION; draft returns PartIds for preview; prompt bonus text corrected (score/4 %, was score/5); core chat hidden in menus; D22–D24; B10–B15 |

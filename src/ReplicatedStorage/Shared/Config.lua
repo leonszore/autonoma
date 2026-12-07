@@ -4,8 +4,8 @@
 
 local Config = {}
 
-Config.GameName = "AUTONOMA"
-Config.Version = "0.2.0" -- bump on every release; shown in logs
+Config.GameName = "FRONTIER DOMINION" -- display name; DataStoreName below stays unchanged so saves survive
+Config.Version = "0.3.0" -- bump on every release; shown in logs
 Config.DataStoreName = "AUTONOMA_Player_v1"
 Config.ExpoIntervalSeconds = 20 * 60
 Config.SeasonLengthDays = 14

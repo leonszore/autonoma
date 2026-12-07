@@ -215,7 +215,7 @@ function Workshop.Draft(player, prompt, focus, refine)
 		table.insert(partNames, { Slot = slot, Name = p and p.Name or "-", Tier = p and p.Tier or 0 })
 	end
 	return { Ok = true, Name = name, Focus = focus, Score = analysis.Score, Signals = analysis.Signals, Notes = analysis.Notes,
-		Parts = partNames, Eval = eval, Lines = lines, PassesLeft = refinePasses(player) - passes }
+		Parts = partNames, PartIds = parts, Eval = eval, Lines = lines, PassesLeft = refinePasses(player) - passes }
 end
 
 ---------------------------------------------------------------- Fabrication

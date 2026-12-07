@@ -29,7 +29,8 @@ All of the above + live-services row + device row + performance row, and no open
 | --- | --- | --- | --- | --- | --- |
 | World generation | parse | — | ✅ | — | — |
 | Nation assignment | parse | — | ✅ | ⬜ | — |
-| Field picker, ARC score, draft | parse | balance sim (one-off) | ✅ | — | — |
+| Field picker, ARC score, draft, 3D preview | parse | balance sim (one-off) | ✅ | — | — |
+| UI shell + 7 screens (render) | Studio | — | ✅ | ⬜ | — |
 | Build + cinematic | parse | — | ✅ | — | — |
 | Test ranges | parse | — | ⬜ | — | — |
 | Expo / investors | parse | — | ⬜ | ⬜ | — |
@@ -56,6 +57,11 @@ All of the above + live-services row + device row + performance row, and no open
 | 2026-12-07 | Rojo live sync | Edited Config.lua, checked Studio | Pass (< 2 s) |
 | 2026-12-07 | ProfileStore loads, join still works | Studio playtest | Pass (mock mode, expected before publishing) |
 | 2026-12-07 | Git baseline contains no secrets | `git grep` for key/token/password patterns | Pass (no matches in code) |
+| 2026-12-07 | UI v0.3: all 10 UI modules sync via Rojo | Studio command bar check | Pass |
+| 2026-12-07 | UI v0.3: field picker → Drones → Engineering → brief → Ask ARC → 3D preview → Build → cinematic → garage HUD countdown | Studio playtest, compact layout | Pass (credits 1,700 → 630) |
+| 2026-12-07 | UI v0.3: Company, Contracts, Exhibitions, Country, Marketplace, Settings, Library, Test dialog | Studio playtest, wide layout (interface size Small) | Pass after fixes (KPI strip layout, scale fill, rail overflow, Contracts refresh loop, scroll reset) |
+| 2026-12-07 | Chat window alignment via ChatWindowConfiguration | Runtime and edit-mode property change | Fail (ignored by current chat UI) → replaced by hiding core chat in menus: Pass |
+| 2026-12-07 | Luau syntax check outside Studio | luau-compile download | Not run (tool execution blocked in Claude's workspace); Studio compiled all scripts with no errors |
 
 ## 4. Not yet run (next)
 Test-range run · expo cycle · contract delivery · licence offer between 2 players · rejoin persistence · purchase receipts · 2-server session lock · phone emulator pass.

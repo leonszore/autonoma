@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — AUTONOMA (working title FRONTIER DOMINION)
 
-How the game is put together and how its systems talk to each other. Update this file whenever a module, remote, data field or system boundary changes. Last updated: 2026-12-07 (v0.2.0).
+How the game is put together and how its systems talk to each other. Update this file whenever a module, remote, data field or system boundary changes. Last updated: 2026-12-07 (v0.3.0, branch feature/ui-design-system).
 
 ## 1. Stack
 
@@ -30,7 +30,10 @@ src/
 │   ├─ Monetization.lua 139  game passes, developer products, ProcessReceipt (idempotent via Purchases list)
 │   └─ WorldBuilder.lua 403  procedural map: 6 continents, ocean/trench, capitals, ranges
 ├─ StarterPlayer/StarterPlayerScripts/ (client only)
-│   ├─ Client.client.lua 671 entire UI built in code: dock, windows, ARC panel, library, expo, nation
+│   ├─ Client.client.lua     shell: rail / bottom bar, garage HUD, overlay + top stats, toasts, dialogs, network events (D22)
+│   ├─ UI/Theme.lua          design tokens: colours, fonts, sizes, spacing (from the UI Design System canvas)
+│   ├─ UI/Kit.lua            components: label roles, buttons (primary/secondary/ghost/danger + press feedback), chips, bars, tables, columns, notices
+│   ├─ UI/Screens/*.lua      Engineering, Company, Contracts, Exhibitions, Country, Marketplace, Settings (Build(ctx, page))
 │   ├─ AssemblyFX.lua    433 build cinematic (camera, DOF, holograms, fabricator drones, swarm, reveal)
 │   └─ IdleFX.client.lua  68 spins/blinks tagged parts near the camera
 plugin/AutonomaDevTools.plugin.lua 142  Studio tools: Generate/Clear World, Balance Report, Prompt Lab
@@ -87,7 +90,7 @@ Credits, Focus, Nation, PromptXP/rank, Designs[] (Id, Name, Focus, Tier, Parts, 
 | # | Weakness | Impact | Planned fix |
 | --- | --- | --- | --- |
 | W1 | No automated tests; 8 systems only "Written" | Regressions go unnoticed | Lune unit tests for ARC/Config/balance; Studio test checklist; Jest Lua later |
-| W2 | `Client.client.lua` is a 671-line monolith with imperative UI | Engineer mode, onboarding and new screens will be slow and fragile | Split into screen modules; reactive UI library after spike (D11) |
+| W2 | ~~`Client.client.lua` is a 671-line monolith~~ Split in v0.3 (D22); UI is still imperative | Engineer mode's drag-and-drop may still need reactive state | Reactive UI library spike (D11) before engineer mode |
 | W3 | `Economy.lua` mixes 6 systems (nations, missions, contracts, licensing, expo, investors) | Hard to change one without breaking another | Split into Nations / Missions / Contracts / Licensing / Expo modules, same ctx pattern |
 | W4 | Implicit `ctx` dependencies, no type annotations | Errors appear only at runtime | Add `--!strict` + exported types module, luau-lsp in CI |
 | W5 | Connection/instance cleanup is manual in AssemblyFX/Client | Leaks over long sessions | Trove (RESEARCH.md Cat. 2) |

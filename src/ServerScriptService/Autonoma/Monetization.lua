@@ -92,7 +92,7 @@ local function processReceipt(receipt)
 	end
 	if prod.Credits then
 		ctx.PlayerData.Add(player, { Credits = prod.Credits })
-		ctx.Toast(player, "+" .. prod.Credits .. " credits. Thanks for supporting AUTONOMA!")
+		ctx.Toast(player, "+" .. prod.Credits .. " credits. Thanks for supporting " .. Config.GameName .. ".")
 	elseif key == "ExpoSpotlight" then
 		ctx.Economy.Spotlight(player)
 		ctx.Toast(player, "Your booth is in the spotlight at the next expo")
