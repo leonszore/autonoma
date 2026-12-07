@@ -33,7 +33,8 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D17 | 2026-12-07 | git with `main` (stable, release-only, never force-pushed), `development` (integration), `feature/*` / `fix/*` branches; merge to `main` only with Leon's approval via pull request | Protect working builds | Active |
 | D18 | 2026-12-07 | Place files (`*.rbxlx`), Wally packages and videos are git-ignored; the place is rebuilt from `src/` + WorldBuilder, packages from `wally.lock` | Small, reviewable repo; no binary merge conflicts | Active |
 | D19 | 2026-12-07 | Docs split: DEPENDENCIES.md and TESTING.md are canonical for their topics; this file links to them instead of duplicating | No duplicated, drifting tables | Active |
-| D20 | 2026-12-07 | `main` is protected by process, not by GitHub: branch protection needs GitHub Pro for private repos (HTTP 403). Rule: no direct commits or force-pushes to `main`; merges only via PR Leon approves. Revisit if the repo goes Pro or public | Free plan | Active |
+| D20 | 2026-12-07 | `main` is protected by process, not by GitHub: branch protection needs GitHub Pro for private repos (HTTP 403). Rule: no direct commits or force-pushes to `main`; merges only via PR Leon approves. Revisit if the repo goes Pro or public | Free plan | Superseded by D21 |
+| D21 | 2026-12-07 | Repo made public (owner's choice); GitHub branch protection on `main`: PR required, no force-push, no deletion. Code stays all rights reserved (no licence file) | Real protection on the free plan; free CI minutes | Active |
 
 ## 2. Dependencies and licences
 
@@ -126,3 +127,4 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 | 2026-12-07 | git initialised: baseline commit on `main`, `development` branch; `.gitignore`; added ARCHITECTURE, ROADMAP, DEPENDENCIES, TESTING; D17–D19; B9 |
 | 2026-12-07 | GitHub remote: private repo `leonszore/autonoma`; `main` and `development` pushed |
 | 2026-12-07 | Commit identity set to GitHub noreply address; branch protection refused on free plan → D20 |
+| 2026-12-07 | Repo `leonszore/autonoma` made public; branch protection on `main` confirmed via API (protected: true) → D21; README rights notice |

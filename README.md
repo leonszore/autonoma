@@ -46,3 +46,6 @@ The place file, packages and videos are not in git (D18). The world is generated
 - `src/` game code (Rojo layout): Shared config/ARC/unit builder, server modules, client UI and build animation.
 - `plugin/` Studio dev tools: Generate World, Clear World, Balance Report, Prompt Lab.
 - `default.project.json`, `wally.toml` tooling.
+
+## Copyright
+© 2026 Leon Szorentini. All rights reserved. The source is visible on GitHub, but no licence to copy, modify, redistribute or reuse it is granted. Third-party components keep their own licences (see THIRD_PARTY_NOTICES.md).
