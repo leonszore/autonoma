@@ -4,7 +4,7 @@ The single source of truth for how this project is built. **Update this file in 
 
 Last updated: 2026-12-07 (git + docs set)
 
-Related docs: `README.md` (setup), `ARCHITECTURE.md` (systems and how they connect), `ROADMAP.md` (milestones), `DEPENDENCIES.md` (all external code, tools, plugins), `TESTING.md` (procedures, coverage, results), `RESEARCH.md` (repository research), `THIRD_PARTY_NOTICES.md` (licence notices), `CLAUDE.md` + `.claude/skills/autonoma-roblox/SKILL.md` (rules for AI-assisted work). Design: GDD and Studio Plan v1 (Claude Docs).
+Related docs: `README.md` (setup), `ARCHITECTURE.md` (systems and how they connect), `ROADMAP.md` (milestones), `DEPENDENCIES.md` (all external code, tools, plugins), `TESTING.md` (procedures, coverage, results), `RESEARCH.md` (repository research), `THIRD_PARTY_NOTICES.md` (licence notices), `CLAUDE.md` + `.claude/skills/autonoma-roblox/SKILL.md` (rules for AI-assisted work). Design: GDD and Studio Plan v1 (Claude Docs); Visual Audit & Art Direction (https://claude.ai/artifact/A79SrdNV9sccfznWCwCA6b) and UI Design System & Mockups (https://claude.ai/artifact/BxsFLhXCVnLg9KmsU6wAtB) — proposed, awaiting approval.
 
 ---
 
@@ -128,3 +128,4 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 | 2026-12-07 | GitHub remote: private repo `leonszore/autonoma`; `main` and `development` pushed |
 | 2026-12-07 | Commit identity set to GitHub noreply address; branch protection refused on free plan → D20 |
 | 2026-12-07 | Repo `leonszore/autonoma` made public; branch protection on `main` confirmed via API (protected: true) → D21; README rights notice |
+| 2026-12-07 | Visual overhaul stage 1: audit of v0.2.0 (Studio playtest + code), art direction doc, UI design system + 6 screen mockups + phone HUD. No game code changed; implementation waits for approval |
