@@ -11,6 +11,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local ARC = require(Shared:WaitForChild("ARC"))
 local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
 local AssemblyFX = require(script.Parent:WaitForChild("AssemblyFX"))
+local UpgradeFX = require(script.Parent:WaitForChild("UpgradeFX"))
 local UIFolder = script.Parent:WaitForChild("UI")
 local Kit = require(UIFolder:WaitForChild("Kit"))
 local Theme = Kit.Theme
@@ -574,6 +575,22 @@ Remotes.BuildFX.OnClientEvent:Connect(function(info)
 			toast(info.Name .. " assembled. " .. info.Rarity .. ", overall " .. info.Overall .. ".", "good")
 		end
 	end)
+end)
+
+-- Garage upgrade: play for the owner, and for anyone close enough to see the garage
+Remotes.UpgradeFX.OnClientEvent:Connect(function(info)
+	local mine = info.Owner == player.UserId
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local plot = info.Plot
+	if not mine and (not hrp or not plot or not plot:FindFirstChild("Floor") or (hrp.Position - plot.Floor.Position).Magnitude > 300) then
+		return
+	end
+	if mine then
+		closeDialog()
+		open("Garage")
+	end
+	task.spawn(UpgradeFX.Play, info, mine)
 end)
 
 local camConn

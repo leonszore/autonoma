@@ -65,6 +65,7 @@ All of the above + live-services row + device row + performance row, and no open
 | 2026-12-08 | World rebuild (fresh module clone, see B17) | Studio command bar | Pass, 2.9 s, no errors |
 | 2026-12-08 | Capitals clear of terrain, solid concrete ground, no terrain showing through | Playtest overview camera in Isenmark (snow) and Tor Velen (basalt) | Pass after B16 fix |
 | 2026-12-08 | Workshop garage interior and front | Playtest eye-level camera | Pass (visual) |
+| 2026-12-08 | Garage upgrade FX tier 1→2 and 1→3 (lift, swirl, fade, landing, camera, HUD restore, unlock card, tier kit applied) | Studio playtest via `DevUpgradeGarage`, slow motion via `workspace.FXTimeScale`; card verified by polling `PlayerGui.UpgradeCard` | Pass, no errors. Skip (tap/Space) not yet tested by hand |
 
 ## Note on rebuilding the world in Studio
 The command bar caches modules. Use: `local m=game.ServerScriptService.Autonoma.WorldBuilder:Clone() m.Parent=game.ServerScriptService.Autonoma require(m).Build() m:Destroy()`, then File › Save to File.

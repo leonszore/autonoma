@@ -31,7 +31,7 @@ for _, n in ipairs({ "ChooseFocus", "ArcDraft", "BuildDesign", "RunTest", "Exhib
 	"OfferLicense", "RespondLicense", "GetNation", "ClaimMission", "Scrap", "BuyPass", "BuyProduct", "Travel" }) do
 	remote("RemoteFunction", n)
 end
-for _, n in ipairs({ "Data", "BuildFX", "TestFX", "TestResult", "Toast", "ExpoResult", "LicenseOffer", "OpenUI" }) do
+for _, n in ipairs({ "Data", "BuildFX", "TestFX", "TestResult", "Toast", "ExpoResult", "LicenseOffer", "OpenUI", "UpgradeFX" }) do
 	remote("RemoteEvent", n)
 end
 remotesFolder.Parent = ReplicatedStorage

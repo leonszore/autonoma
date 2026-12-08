@@ -25,6 +25,7 @@ src/
 │   ├─ Main.server.lua  247  entry point: creates remotes, `guarded()` wrapper, ctx, join/leave flow
 │   ├─ PlayerData.lua   228  ProfileStore adapter (DataStore fallback), Get/Add/Touch/Save/Public
 │   ├─ Workshop.lua     332  plots/bays, ARC draft + build, design library, calibration timers
+│   ├─ GarageTiers.lua    tier names, rank thresholds, Workshop/Factory kits (D26)
 │   ├─ TestRange.lua    215  scripted test runs, telemetry, medals, rewards
 │   ├─ Economy.lua      527  nations + influence, daily login, missions, contracts, licensing, expos, investors
 │   ├─ Monetization.lua 139  game passes, developer products, ProcessReceipt (idempotent via Purchases list)
@@ -35,6 +36,7 @@ src/
 │   ├─ UI/Kit.lua            components: label roles, buttons (primary/secondary/ghost/danger + press feedback), chips, bars, tables, columns, notices
 │   ├─ UI/Screens/*.lua      Engineering, Company, Contracts, Exhibitions, Country, Marketplace, Settings (Build(ctx, page))
 │   ├─ AssemblyFX.lua    433 build cinematic (camera, DOF, holograms, fabricator drones, swarm, reveal)
+│   ├─ UpgradeFX.lua      client-only garage upgrade transformation + unlock card (D26)
 │   └─ IdleFX.client.lua  68 spins/blinks tagged parts near the camera
 plugin/AutonomaDevTools.plugin.lua 142  Studio tools: Generate/Clear World, Balance Report, Prompt Lab
 ```

@@ -8,12 +8,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ARC = require(Shared:WaitForChild("ARC"))
 local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
+local GarageTiers = require(script.Parent:WaitForChild("GarageTiers"))
 
 local Workshop = {}
 local ctx
 local drafts = {} -- player -> { Prompt, Analysis, Parts, Eval, Lines, Name, Passes }
 local plots = {} -- player -> plot Model
 local bayUnits = {} -- plot -> { [bayIndex] = model }
+local plotTier = {} -- player -> current garage tier (1 Garage, 2 Workshop, 3 Factory)
 local MAX_DESIGNS = 40
 local ANIMATION_SECONDS = 9.5
 
@@ -49,6 +51,10 @@ function Workshop.ClaimPlot(player, nation)
 			end
 			plots[player] = plot
 			bayUnits[plot] = {}
+			-- the garage starts at the tier the player has already earned (no animation on join)
+			local data = ctx.PlayerData.Get(player)
+			plotTier[player] = data and GarageTiers.ForRank(ctx.PlayerData.RankIndex(data)) or 1
+			GarageTiers.Apply(plot, plotTier[player])
 			Workshop.RefreshBays(player)
 			return plot
 		end
@@ -70,6 +76,7 @@ function Workshop.ReleasePlot(player)
 			end
 		end
 		bayUnits[plot] = nil
+		GarageTiers.Apply(plot, 1)
 		for b = 1, 6 do
 			local bay = plot:FindFirstChild("Bay" .. b)
 			if bay then
@@ -79,7 +86,31 @@ function Workshop.ReleasePlot(player)
 		end
 	end
 	plots[player] = nil
+	plotTier[player] = nil
 	drafts[player] = nil
+end
+
+-- Grow the player's garage to a new tier. Clients play UpgradeFX; the server swaps the geometry
+-- 0.6 s in, while the old building is already flying apart on screen.
+function Workshop.UpgradeGarage(player, toTier)
+	local plot = plots[player]
+	local from = plotTier[player] or 1
+	if not plot or toTier == from then
+		return false
+	end
+	plotTier[player] = toTier
+	if toTier < from then -- only used by the Studio test hook: reset without animation
+		GarageTiers.Apply(plot, toTier)
+		return true
+	end
+	ctx.Remotes.UpgradeFX:FireAllClients({ Owner = player.UserId, Plot = plot, From = from, To = toTier,
+		Name = GarageTiers.Names[toTier], Unlocks = GarageTiers.Unlocks[toTier] })
+	task.delay(0.6, function()
+		if plots[player] == plot then
+			GarageTiers.Apply(plot, toTier)
+		end
+	end)
+	return true
 end
 
 function Workshop.BayCount(player)
@@ -329,6 +360,26 @@ end
 function Workshop.Init(context)
 	ctx = context
 	Players.PlayerRemoving:Connect(Workshop.ReleasePlot)
+	-- rank changes come through PlayerData.Changed; upgrade the garage when a new tier is reached
+	ctx.PlayerData.Changed.Event:Connect(function(player, data)
+		if not plots[player] or not data then
+			return
+		end
+		local tier = GarageTiers.ForRank(ctx.PlayerData.RankIndex(data))
+		if tier > (plotTier[player] or 1) then
+			Workshop.UpgradeGarage(player, tier)
+		end
+	end)
+	-- Studio-only test hook (never exists on live servers):
+	-- client command bar: game.ReplicatedStorage.DevUpgradeGarage:InvokeServer(2)
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("RemoteFunction")
+		hook.Name = "DevUpgradeGarage"
+		hook.OnServerInvoke = function(player, tier)
+			return Workshop.UpgradeGarage(player, math.clamp(tonumber(tier) or 2, 1, 3))
+		end
+		hook.Parent = ReplicatedStorage
+	end
 end
 
 return Workshop
