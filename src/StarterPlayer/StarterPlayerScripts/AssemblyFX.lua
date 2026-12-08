@@ -20,6 +20,7 @@ local CollectionService = game:GetService("CollectionService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
+local StyleFX = require(script.Parent:WaitForChild("StyleFX"))
 
 local AssemblyFX = {}
 
@@ -372,11 +373,17 @@ function AssemblyFX.Play(info, onDone)
 	task.wait(1.0)
 	setStatus("SYSTEMS CHECK  //  OK")
 	if gui then
+		-- stylised accent on a realistic build: ink frames on the unit, action lines, name slam, then the card
+		StyleFX.impact({ model }, "WIW")
+		StyleFX.speedLines(0.7, C.Bone)
+		StyleFX.lightning(base.Position, math.max(ext.X, ext.Z) * 0.8 + 2, 0.6, StyleFX.Colors.Cyan, 3)
+		StyleFX.slam(info.Name or "Prototype", { y = 0.46, size = 86, hold = 1.0, sub = "PROTOTYPE COMPLETE" })
+		task.wait(0.9)
 		revealCard(gui, info, color)
 	end
 
 	-- 4/5) Hold, then cinematic out
-	task.wait(1.6)
+	task.wait(1.3)
 	if gui then
 		for _, b in ipairs(bars) do
 			tween(b, 0.5, { Size = UDim2.new(1, 0, 0, 0) })

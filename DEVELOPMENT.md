@@ -44,6 +44,7 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D28 | 2026-12-08 | Garage life is client-only: `Shared/RobotArm.lua` (server builds, clients pose via `BulkMoveTo`), `GarageFX.lua` (arms idle/park/weld from bay attributes, holo ring, tunnel fan, picture walls, wind tunnel runs). Plots tagged `GaragePlot`, arms tagged `RobotArm`. Only within 150 studs of the camera | Zero network and server cost; works with StreamingEnabled | Active |
 | D29 | 2026-12-08 | Build sequence v3 (`AssemblyFX.lua`): chassis lowered on the gantry cable, parts handed in from the bay's robot arm and welded, systems check, themed spec card. Replaces v2 (holograms, fabricator drones, nanobot swarm). Same API and ~9.5 s timing | Owner asked for a realistic build; v2 kept in git history | Active |
 | D30 | 2026-12-08 | World realism: Future lighting with soft shadows, Atmosphere, Clouds, Bloom/SunRays/ColorCorrection always set by `buildLighting`; `CityBuilder.lua` dresses each capital (sidewalks, markings, street lights, biome trees, benches, trucks, perimeter wall, high-rise skyline); expo pavilion, kiosks, travel pad, range hardware restyled; nature scatter on continents. ~35k parts total with streaming | Owner asked for a more realistic world; part budget checked | Active |
+| D31 | 2026-12-08 | Stylised cinematic language (`StyleFX.lua`), inspired by comic-style animation the owner referenced: ink/impact frames via ColorCorrection (saturation -1, contrast +/-25000), "on twos" stepped camera (12 fps), action lines, halftone, glitch, RGB-split kinetic type, panel wipes, lightning arcs. No image assets. Used for the intro (`IntroFX.lua`, once per session, skippable, respects Skip cinematics), build reveal accent, garage unlock and rank-up / new-field beats. Original content only: no characters, logos or text from the reference | Owner asked for that animation style; techniques are free to use, the reference's IP is not | Active |
 
 ## 2. Dependencies and licences
 
@@ -139,6 +140,7 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-08 | Stylised cinematics: StyleFX toolkit, intro cinematic, build reveal accent, garage unlock beat, rank-up / new-field beat that opens the field picker |
 | 2026-12-08 | Futuristic + realistic pass: new garage shell, robot arm at every bay, picture walls, wind tunnel aero lab (Workshop), white factory + flagship wall (Factory), UI v0.4 (brackets, grid, mono labels, sharp corners), build sequence v3, Future lighting, city dressing, range hardware, nature scatter |
 | 2026-12-08 | Garage upgrade transformation (UpgradeFX) + GarageTiers (Workshop, Factory kits with robot arms, conveyor, andon lights) |
 | 2026-12-06 | Project created: shared Config/ARC/UnitBuilder, server modules, client UI, AssemblyFX v1, Dev Tools plugin, place file |

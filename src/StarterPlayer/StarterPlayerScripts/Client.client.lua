@@ -13,6 +13,8 @@ local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
 local AssemblyFX = require(script.Parent:WaitForChild("AssemblyFX"))
 local UpgradeFX = require(script.Parent:WaitForChild("UpgradeFX"))
 local GarageFX = require(script.Parent:WaitForChild("GarageFX"))
+local StyleFX = require(script.Parent:WaitForChild("StyleFX"))
+local IntroFX = require(script.Parent:WaitForChild("IntroFX"))
 local UIFolder = script.Parent:WaitForChild("UI")
 local Kit = require(UIFolder:WaitForChild("Kit"))
 local Theme = Kit.Theme
@@ -20,6 +22,7 @@ local C = Theme.Color
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local new = Kit.new
 
+local rankUpBeat -- defined before the Data handler
 local state = { Data = nil, Focus = nil, Draft = nil, LastExpo = nil, Settings = { Scale = 1, SkipCinematic = false } }
 
 ---------------------------------------------------------------- Root
@@ -547,21 +550,58 @@ Remotes.OpenUI.OnClientEvent:Connect(function(which)
 end)
 
 ---------------------------------------------------------------- Data
+-- Rank up: comic beat (after any garage upgrade animation), then the field picker if a field slot opened
+rankUpBeat = function(fromRank, toRank)
+	local newField = (Config.Ranks[toRank].Focuses or 1) > (Config.Ranks[fromRank].Focuses or 1)
+	task.spawn(function()
+		task.wait(1)
+		while UpgradeFX.Playing do
+			task.wait(0.25)
+		end
+		local name = Config.Ranks[toRank].Name
+		StyleFX.glitch(0.35, 1)
+		task.wait(0.3)
+		StyleFX.unlockBeat(newField and "New field unlocked" or ("Rank up"), string.upper(name) .. (newField and "  //  CHOOSE YOUR NEXT FIELD" or ""), {})
+		if newField then
+			task.wait(2.6)
+			fieldPicker(false)
+		end
+	end)
+end
+
+-- Studio test hook: workspace:SetAttribute("DevRankUp", os.clock()) plays the rank 3 -> 4 beat (field unlock)
+if game:GetService("RunService"):IsStudio() then
+	workspace:GetAttributeChangedSignal("DevRankUp"):Connect(function()
+		rankUpBeat(3, 4)
+	end)
+end
+
 Remotes.Data.OnClientEvent:Connect(function(data)
 	GarageFX.SetData(data)
 	local first = state.Data == nil
+	local prevRank = state.Data and state.Data.RankIndex
 	state.Data = data
 	if not state.Focus and data.Focuses[1] then
 		state.Focus = data.Focuses[1]
 	end
 	updateHud()
 	if first then
-		toast("Welcome to " .. Config.GameName .. ". You build for " .. tostring(data.Nation) .. ".", "good")
-		if #data.Focuses == 0 then
-			fieldPicker(true)
+		task.spawn(function()
+			if not state.Settings.SkipCinematic then
+				IntroFX.Play()
+			end
+			toast("Welcome to " .. Config.GameName .. ". You build for " .. tostring(data.Nation) .. ".", "good")
+			if #data.Focuses == 0 then
+				fieldPicker(true)
+			end
+		end)
+	else
+		if prevRank and data.RankIndex and data.RankIndex > prevRank then
+			rankUpBeat(prevRank, data.RankIndex)
 		end
-	elseif current and screens[current].LiveData then
-		refresh()
+		if current and screens[current].LiveData then
+			refresh()
+		end
 	end
 end)
 

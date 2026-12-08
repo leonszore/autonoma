@@ -72,6 +72,8 @@ All of the above + live-services row + device row + performance row, and no open
 | 2026-12-08 | Workshop wind tunnel exterior + run (model on sting, streamlines, fan, readout, display) | `workspace:SetAttribute("DevRunTunnel", ...)` | Pass after fix (Glass material hid the beams → transparent SmoothPlastic) |
 | 2026-12-08 | Build sequence v3: chassis drop, per-slot install + weld, systems check, spec card | Real build through Engineering | Pass; fixed chat showing in the cinematic and arm clipping the camera |
 | 2026-12-08 | City dressing and lighting (overview + street level) | Playtest, scripted camera | Pass after fixes (magenta spawn → concrete with team edge, leaf material, tree blocking a kiosk) |
+| 2026-12-08 | Intro cinematic: boot glitch, ink frames + lightning, stepped flythrough, garage words, FRONTIER / DOMINION title | Auto on join + `DevIntro` / `DevIntroAt` hooks | Pass after fixes (in-world signs hidden during the intro, lighter halftone) |
+| 2026-12-08 | Rank-up beat with new field: slam + halftone, then field picker | `DevRankUp` hook | Pass |
 
 ## Note on rebuilding the world in Studio
 The command bar caches modules. Use: `local m=game.ServerScriptService.Autonoma.WorldBuilder:Clone() m.Parent=game.ServerScriptService.Autonoma require(m).Build() m:Destroy()`, then File › Save to File.

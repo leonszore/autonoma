@@ -38,6 +38,8 @@ src/
 │   ├─ UI/Kit.lua            components: label roles, buttons (primary/secondary/ghost/danger + press feedback), chips, bars, tables, columns, notices
 │   ├─ UI/Screens/*.lua      Engineering, Company, Contracts, Exhibitions, Country, Marketplace, Settings (Build(ctx, page))
 │   ├─ AssemblyFX.lua      build cinematic v3: cable-lowered chassis, arm-fed parts, welds, systems check (D29)
+│   ├─ StyleFX.lua         comic-style accents: impact frames, action lines, halftone, glitch, kinetic type (D31)
+│   ├─ IntroFX.lua         intro cinematic, once per session (D31)
 │   ├─ GarageFX.lua        client garage life: robot arms, holo ring, fan, picture walls, wind tunnel runs (D28)
 │   ├─ UpgradeFX.lua      client-only garage upgrade transformation + unlock card (D26)
 │   └─ IdleFX.client.lua  68 spins/blinks tagged parts near the camera

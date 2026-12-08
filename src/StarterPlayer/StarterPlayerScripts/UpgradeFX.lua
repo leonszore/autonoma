@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 
 local UpgradeFX = {}
+local StyleFX = require(script.Parent:WaitForChild("StyleFX"))
 
 local AMBER = Color3.fromRGB(255, 176, 92)
 local T_LIFT, T_SWIRL, T_LAND, T_END = 1.3, 3.0, 2.6, 5.4
@@ -153,6 +154,7 @@ function UpgradeFX.Play(info, isMine, onDone)
 		end
 		return
 	end
+	UpgradeFX.Playing = true
 	local origin = plot.Floor.CFrame * CFrame.new(0, -0.6, 0)
 	local center = origin.Position
 	local folder = Instance.new("Folder")
@@ -241,6 +243,7 @@ function UpgradeFX.Play(info, isMine, onDone)
 			return
 		end
 		finished = true
+		UpgradeFX.Playing = false
 		conn:Disconnect()
 		addConn:Disconnect()
 		if skipConn then
@@ -274,7 +277,7 @@ function UpgradeFX.Play(info, isMine, onDone)
 			end
 			pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.All, true)
 			pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Chat, true)
-			card(info.Name or "Workshop", info.Unlocks)
+			StyleFX.unlockBeat(string.upper(info.Name or "Workshop") .. " unlocked", string.upper(info.Unlocks or ""), { plot })
 		end
 		if onDone then
 			onDone(true)
