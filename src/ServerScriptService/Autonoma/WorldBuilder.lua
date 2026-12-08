@@ -44,8 +44,8 @@ local function label(parent, text, size, color)
 	t.BackgroundTransparency = 1
 	t.Text = text
 	t.TextScaled = true
-	t.Font = Enum.Font.GothamBlack
-	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.FontFace = Font.fromName("RobotoCondensed", Enum.FontWeight.Bold)
+	t.TextColor3 = color or Color3.fromRGB(236, 232, 225)
 	t.Parent = gui
 	return gui
 end
@@ -122,28 +122,137 @@ local function buildTerrain()
 end
 
 ---------------------------------------------------------------- Capitals
+-- Palette from the art direction (Visual Audit & Art Direction doc)
+local COL = {
+	Slab = Color3.fromRGB(138, 133, 125), Floor = Color3.fromRGB(110, 106, 100), Brick = Color3.fromRGB(122, 74, 58),
+	Plaster = Color3.fromRGB(207, 202, 193), Steel = Color3.fromRGB(51, 54, 58), Roof = Color3.fromRGB(74, 78, 84),
+	Orange = Color3.fromRGB(232, 102, 42), Yellow = Color3.fromRGB(229, 179, 0), Bay = Color3.fromRGB(74, 78, 84),
+	Wood = Color3.fromRGB(107, 79, 54), Peg = Color3.fromRGB(160, 122, 82), Lamp = Color3.fromRGB(255, 215, 161),
+	Crate = Color3.fromRGB(150, 118, 80), Graphite = Color3.fromRGB(30, 33, 37),
+}
+WorldBuilder.Colors = COL
+
+-- One garage: a converted workshop unit. Local +Z = back wall, -Z = open front (roll-up door).
+-- Keeps the names Workshop.lua relies on: Bay1..6, Sign (SurfaceGui), Terminal, Owner attribute.
 local function buildPlot(folder, cf, index)
 	local plot = Instance.new("Model")
 	plot.Name = "Plot" .. index
 	plot:SetAttribute("Owner", 0)
-	part(plot, "Floor", Vector3.new(60, 1, 60), cf, Color3.fromRGB(70, 72, 78), Enum.Material.Concrete)
-	part(plot, "BackWall", Vector3.new(60, 20, 1), cf * CFrame.new(0, 10, 30), Color3.fromRGB(90, 92, 100), Enum.Material.Metal)
-	part(plot, "SideWallL", Vector3.new(1, 20, 60), cf * CFrame.new(-30, 10, 0), Color3.fromRGB(90, 92, 100), Enum.Material.Metal)
-	part(plot, "SideWallR", Vector3.new(1, 20, 60), cf * CFrame.new(30, 10, 0), Color3.fromRGB(90, 92, 100), Enum.Material.Metal)
-	part(plot, "Roof", Vector3.new(60, 1, 60), cf * CFrame.new(0, 20.5, 0), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, { Transparency = 0.6 })
+	local function at(x, y, z)
+		return cf * CFrame.new(x, y, z)
+	end
+	local M = Enum.Material
+	-- foundation and floor
+	part(plot, "Foundation", Vector3.new(64, 1.4, 64), at(0, -0.2, 0), COL.Slab, M.Concrete)
+	part(plot, "Floor", Vector3.new(58, 0.2, 58), at(0, 0.6, 0), COL.Floor, M.SmoothPlastic)
+	part(plot, "Threshold", Vector3.new(58, 0.08, 1), at(0, 0.74, -29), COL.Yellow, M.SmoothPlastic, { CanCollide = false })
+	-- walls: brick plinth, plaster above
+	for _, w in ipairs({ { "Back", Vector3.new(60, 1, 1), 0, 30 }, { "Left", Vector3.new(1, 1, 60), -30, 0 }, { "Right", Vector3.new(1, 1, 60), 30, 0 } }) do
+		part(plot, w[1] .. "Plinth", Vector3.new(w[2].X, 8, w[2].Z), at(w[3], 4.7, w[4]), COL.Brick, M.Brick)
+		part(plot, w[1] .. "Wall", Vector3.new(w[2].X, 11.6, w[2].Z), at(w[3], 14.5, w[4]), COL.Plaster, M.Plaster)
+	end
+	-- front frame + rolled-up door
+	part(plot, "PillarL", Vector3.new(1.6, 20, 1.6), at(-29.6, 10.5, -29.6), COL.Steel, M.Metal)
+	part(plot, "PillarR", Vector3.new(1.6, 20, 1.6), at(29.6, 10.5, -29.6), COL.Steel, M.Metal)
+	part(plot, "Header", Vector3.new(60, 2.4, 1.6), at(0, 19.3, -29.6), COL.Steel, M.Metal)
+	part(plot, "DoorRoll", Vector3.new(54, 2.2, 2.2), at(0, 17.2, -28.4), COL.Roof, M.Metal, { Shape = Enum.PartType.Cylinder })
+	-- roof with skylights, carried by three I-beams
+	part(plot, "Roof", Vector3.new(62, 1, 62), at(0, 21, 0), COL.Roof, M.Metal)
+	part(plot, "SkylightA", Vector3.new(6, 1.1, 40), at(-12, 21.05, 2), Color3.fromRGB(190, 205, 215), M.Glass, { Transparency = 0.55 })
+	part(plot, "SkylightB", Vector3.new(6, 1.1, 40), at(12, 21.05, 2), Color3.fromRGB(190, 205, 215), M.Glass, { Transparency = 0.55 })
+	for i, z in ipairs({ -18, 2, 22 }) do
+		part(plot, "Beam" .. i, Vector3.new(58, 1.6, 0.8), at(0, 19.6, z), COL.Steel, M.Metal)
+	end
+	-- gantry crane: two rails, bridge, hoist
+	part(plot, "RailL", Vector3.new(1, 1, 56), at(-27.5, 16.5, 0), COL.Steel, M.Metal)
+	part(plot, "RailR", Vector3.new(1, 1, 56), at(27.5, 16.5, 0), COL.Steel, M.Metal)
+	part(plot, "Gantry", Vector3.new(56, 1.4, 1.8), at(0, 17.6, 2), COL.Orange, M.SmoothPlastic)
+	part(plot, "Hoist", Vector3.new(2.6, 2, 2.6), at(0, 16, 2), COL.Steel, M.Metal)
+	part(plot, "HoistCable", Vector3.new(0.2, 4, 0.2), at(0, 13, 2), COL.Steel, M.Metal, { CanCollide = false })
+	part(plot, "Hook", Vector3.new(1, 0.6, 1), at(0, 10.8, 2), COL.Yellow, M.Metal, { CanCollide = false })
+	-- work lamps: housing + warm lens, light points down, no shadows (performance)
+	for i, z in ipairs({ -10, 14 }) do
+		part(plot, "LampHousing" .. i, Vector3.new(3, 0.6, 3), at(0, 19.9, z), COL.Steel, M.Metal)
+		local lens = part(plot, "LampLens" .. i, Vector3.new(2.4, 0.15, 2.4), at(0, 19.53, z), COL.Lamp, M.Neon, { CanCollide = false })
+		local light = Instance.new("SpotLight")
+		light.Face = Enum.NormalId.Bottom
+		light.Angle = 110
+		light.Range = 34
+		light.Brightness = 2.4
+		light.Color = Color3.fromRGB(255, 196, 130)
+		light.Shadows = false
+		light.Parent = lens
+	end
+	-- workbench, pegboard and tools along the left wall
+	part(plot, "Bench", Vector3.new(3.6, 0.4, 14), at(-27.4, 3.6, 12), COL.Wood, M.Wood)
+	part(plot, "BenchCabinet", Vector3.new(3.2, 2.8, 13.4), at(-27.4, 2.1, 12), COL.Steel, M.Metal)
+	part(plot, "Pegboard", Vector3.new(0.3, 6, 14), at(-29.3, 8, 12), COL.Peg, M.Wood)
+	part(plot, "ToolA", Vector3.new(0.3, 2.4, 0.5), at(-29.0, 8.4, 7.5), COL.Orange, M.SmoothPlastic, { CanCollide = false })
+	part(plot, "ToolB", Vector3.new(0.3, 0.5, 2.2), at(-29.0, 9.6, 11), COL.Steel, M.Metal, { CanCollide = false })
+	part(plot, "ToolC", Vector3.new(0.3, 1.8, 1.2), at(-29.0, 7.4, 15), COL.Graphite, M.SmoothPlastic, { CanCollide = false })
+	-- ARC terminal next to the bench
+	local terminal = part(plot, "Terminal", Vector3.new(2, 4, 2), at(-26.5, 2.7, -4), COL.Graphite, M.Metal)
+	local screen = part(plot, "TerminalScreen", Vector3.new(2.8, 1.8, 0.2), at(-26.5, 5.4, -4) * CFrame.Angles(math.rad(-20), math.rad(90), 0),
+		Color3.fromRGB(24, 27, 31), M.SmoothPlastic, { CanCollide = false })
+	label(screen, "ARC", Vector2.new(300, 180), Color3.fromRGB(94, 143, 184))
+	terminal:SetAttribute("Kind", "ARC")
+	-- parts racks with crates against the back wall
+	for r, x in ipairs({ -14, 14 }) do
+		part(plot, "Rack" .. r .. "L", Vector3.new(0.4, 10, 3), at(x - 5, 5.6, 27.6), COL.Steel, M.Metal)
+		part(plot, "Rack" .. r .. "R", Vector3.new(0.4, 10, 3), at(x + 5, 5.6, 27.6), COL.Steel, M.Metal)
+		for sh = 1, 3 do
+			part(plot, "Rack" .. r .. "Shelf" .. sh, Vector3.new(10, 0.3, 3), at(x, 0.7 + sh * 3, 27.6), COL.Orange, M.Metal)
+		end
+		part(plot, "Crate" .. r .. "a", Vector3.new(3, 2.2, 2.4), at(x - 2.5, 4.95, 27.6), COL.Crate, M.Cardboard)
+		part(plot, "Crate" .. r .. "b", Vector3.new(2.4, 1.6, 2.2), at(x + 2.6, 7.65, 27.6), COL.Crate, M.Cardboard)
+	end
+	-- safety kit by the right pillar
+	part(plot, "Extinguisher", Vector3.new(1.6, 0.7, 0.7), at(28.6, 2.2, -26), Color3.fromRGB(190, 40, 35), M.SmoothPlastic,
+		{ Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), CanCollide = false })
+	part(plot, "FirstAid", Vector3.new(0.4, 1.4, 1.8), at(29.3, 6, -22), Color3.fromRGB(236, 232, 225), M.SmoothPlastic, { CanCollide = false })
+	-- build bays: painted pads with yellow outlines (no glow). Workshop.lua uses Bay1..6 and the Locked/Busy attributes.
 	for b = 1, 6 do
 		local x = ((b - 1) % 3 - 1) * 18
 		local z = b <= 3 and 8 or -12
-		local bay = part(plot, "Bay" .. b, Vector3.new(12, 0.4, 12), cf * CFrame.new(x, 0.7, z), Color3.fromRGB(0, 180, 220), Enum.Material.Neon,
-			{ Transparency = 0.7, CanCollide = false })
+		local bay = part(plot, "Bay" .. b, Vector3.new(12, 0.1, 12), at(x, 0.75, z), COL.Bay, M.SmoothPlastic, { CanCollide = false })
 		bay:SetAttribute("Locked", b > 1)
 		bay:SetAttribute("Busy", false)
+		for e, off in ipairs({ { 0, 6, 12.4, 0.3 }, { 0, -6, 12.4, 0.3 }, { 6, 0, 0.3, 12 }, { -6, 0, 0.3, 12 } }) do
+			part(plot, "Bay" .. b .. "Line" .. e, Vector3.new(off[3], 0.06, off[4]), at(x + off[1], 0.82, z + off[2]), COL.Yellow, M.SmoothPlastic, { CanCollide = false })
+		end
 	end
-	local sign = part(plot, "Sign", Vector3.new(30, 6, 0.5), cf * CFrame.new(0, 24, 30), Color3.fromRGB(20, 20, 24))
-	label(sign, "FREE GARAGE")
-	part(plot, "Terminal", Vector3.new(4, 5, 2), cf * CFrame.new(-24, 3, 24), Color3.fromRGB(25, 25, 30), Enum.Material.Metal)
+	-- company sign above the door
+	local sign = part(plot, "Sign", Vector3.new(26, 4, 0.4), at(0, 23.6, -30.6), COL.Graphite, M.SmoothPlastic)
+	label(sign, "FREE GARAGE", Vector2.new(800, 120))
 	plot.Parent = folder
 	return plot
+end
+
+-- Clears hills out of a capital site and lays a solid, flat, paved base.
+-- Terraces step outward so the surrounding terrain slopes away instead of being cut off as a wall.
+local function prepareSite(center, groundMaterial)
+	local terrain = workspace.Terrain
+	local function cyl(y, height, radius, material)
+		local ok = pcall(function()
+			terrain:FillCylinder(CFrame.new(center.X, y, center.Z), height, radius, material)
+		end)
+		if not ok then -- very large calls can fail: fall back to tiles
+			for x = -radius, radius, 160 do
+				for z = -radius, radius, 160 do
+					if x * x + z * z <= radius * radius then
+						terrain:FillBlock(CFrame.new(center.X + x, y, center.Z + z), Vector3.new(170, height, 170), material)
+					end
+				end
+			end
+		end
+	end
+	for k = 6, 0, -1 do
+		cyl(LAND_TOP + 1 + 18 * k + 90, 180, 300 + 40 * k, Enum.Material.Air)
+	end
+	-- Heights: plaza part spans LAND_TOP .. LAND_TOP + 2. Terrain must stay below its top face, or the two
+	-- surfaces z-fight (flickering ground). Solid ground to LAND_TOP - 2, pavement to LAND_TOP + 1.
+	cyl(LAND_TOP - 12, 20, 300, groundMaterial) -- solid ground under the whole site
+	cyl(LAND_TOP - 0.5, 3, 290, Enum.Material.Pavement) -- paved surface around the plaza, 1 stud below its top
 end
 
 local function buildCapital(world, continent, nationName, cf, teamColor)
@@ -151,7 +260,27 @@ local function buildCapital(world, continent, nationName, cf, teamColor)
 	cap.Name = nationName
 	cap:SetAttribute("Continent", continent.Id)
 
-	part(cap, "Plaza", Vector3.new(420, 2, 420), cf, Color3.fromRGB(120, 124, 132), Enum.Material.Concrete)
+	prepareSite(cf.Position, continent.Material)
+	part(cap, "Plaza", Vector3.new(420, 2, 420), cf, Color3.fromRGB(143, 138, 131), Enum.Material.Concrete)
+	-- roads: central boulevard (spawn to expo) and service roads in front of each garage row
+	part(cap, "Boulevard", Vector3.new(36, 0.2, 400), cf * CFrame.new(0, 1.1, 0), Color3.fromRGB(58, 60, 63), Enum.Material.Asphalt)
+	part(cap, "ServiceRoadL", Vector3.new(30, 0.2, 400), cf * CFrame.new(-190, 1.1, 0), Color3.fromRGB(58, 60, 63), Enum.Material.Asphalt)
+	part(cap, "ServiceRoadR", Vector3.new(30, 0.2, 400), cf * CFrame.new(190, 1.1, 0), Color3.fromRGB(58, 60, 63), Enum.Material.Asphalt)
+	for i = -4, 4 do
+		part(cap, "LaneMark" .. i, Vector3.new(0.6, 0.06, 10), cf * CFrame.new(0, 1.22, i * 44), COL.Plaster, Enum.Material.SmoothPlastic, { CanCollide = false })
+	end
+	for i, z in ipairs({ -150, -50, 50 }) do
+		for _, x in ipairs({ -24, 24 }) do
+			part(cap, "LampPost" .. i .. x, Vector3.new(0.8, 16, 0.8), cf * CFrame.new(x, 9, z), COL.Steel, Enum.Material.Metal)
+			local head = part(cap, "LampHead" .. i .. x, Vector3.new(3, 0.5, 1.4), cf * CFrame.new(x * 0.9, 17, z), COL.Lamp, Enum.Material.Neon)
+			local pl = Instance.new("PointLight")
+			pl.Range = 28
+			pl.Brightness = 1.2
+			pl.Color = Color3.fromRGB(255, 196, 130)
+			pl.Shadows = false
+			pl.Parent = head
+		end
+	end
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Spawn"
 	spawn.Size = Vector3.new(16, 1, 16)
@@ -160,7 +289,7 @@ local function buildCapital(world, continent, nationName, cf, teamColor)
 	spawn.Neutral = false
 	spawn.TeamColor = teamColor
 	spawn.BrickColor = teamColor
-	spawn.Material = Enum.Material.Neon
+	spawn.Material = Enum.Material.SmoothPlastic -- team colour shows, no glow
 	spawn.Duration = 0
 	spawn.Parent = cap
 
@@ -205,7 +334,7 @@ local function buildCapital(world, continent, nationName, cf, teamColor)
 	p2.ObjectText = "Nation Command"
 	p2.Parent = command
 
-	local pad = part(cap, "TravelPad", Vector3.new(14, 1, 14), cf * CFrame.new(0, 1.6, -60), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
+	local pad = part(cap, "TravelPad", Vector3.new(14, 1, 14), cf * CFrame.new(0, 1.3, -60), COL.Orange, Enum.Material.SmoothPlastic)
 	local p3 = Instance.new("ProximityPrompt")
 	p3.Name = "Travel"
 	p3.ActionText = "Fast travel"
@@ -313,28 +442,29 @@ end
 ---------------------------------------------------------------- Lighting / atmosphere
 local function buildLighting()
 	local Lighting = game:GetService("Lighting")
-	Lighting.ClockTime = 16.5
-	Lighting.Brightness = 2.5
+	Lighting.ClockTime = 16.9
+	Lighting.Brightness = 2.2
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	if not Lighting:FindFirstChildOfClass("Atmosphere") then
 		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.32
-		atm.Haze = 1.4
-		atm.Color = Color3.fromRGB(200, 215, 230)
+		atm.Density = 0.28
+		atm.Haze = 1.2
+		atm.Color = Color3.fromRGB(214, 204, 188)
 		atm.Parent = Lighting
 	end
 	if not Lighting:FindFirstChildOfClass("BloomEffect") then
 		local bloom = Instance.new("BloomEffect")
-		bloom.Intensity = 0.6
-		bloom.Size = 30
-		bloom.Threshold = 1.6
+		bloom.Intensity = 0.3
+		bloom.Size = 24
+		bloom.Threshold = 2
 		bloom.Parent = Lighting
 	end
 	if not Lighting:FindFirstChildOfClass("ColorCorrectionEffect") then
 		local cc = Instance.new("ColorCorrectionEffect")
-		cc.Contrast = 0.08
-		cc.Saturation = 0.06
+		cc.Contrast = 0.06
+		cc.Saturation = -0.02
+		cc.TintColor = Color3.fromRGB(255, 247, 238)
 		cc.Parent = Lighting
 	end
 end

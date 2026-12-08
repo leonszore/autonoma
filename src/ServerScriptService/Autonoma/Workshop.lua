@@ -101,7 +101,9 @@ function Workshop.RefreshBays(player)
 		local bay = plot:FindFirstChild("Bay" .. b)
 		if bay then
 			bay:SetAttribute("Locked", b > n)
-			bay.Transparency = b > n and 0.95 or 0.7
+			-- painted pads: locked bays are darker, open bays a lighter grey (no glow)
+			bay.Transparency = 0
+			bay.Color = b > n and Color3.fromRGB(46, 49, 54) or Color3.fromRGB(88, 92, 98)
 		end
 	end
 end
