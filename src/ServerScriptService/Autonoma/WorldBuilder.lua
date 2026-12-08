@@ -52,19 +52,19 @@ end
 
 local function billboard(parent, text, height)
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(300, 60)
+	bb.Size = UDim2.fromOffset(220, 40)
 	bb.StudsOffset = Vector3.new(0, height or 12, 0)
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 600
+	bb.MaxDistance = 140 -- readable when you walk up, not across the map
 	bb.Parent = parent
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
 	t.Text = text
 	t.TextScaled = true
-	t.Font = Enum.Font.GothamBold
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.4
+	t.FontFace = Font.fromName("RobotoCondensed", Enum.FontWeight.Bold)
+	t.TextColor3 = Color3.fromRGB(236, 232, 225)
+	t.TextStrokeTransparency = 0.6
 	t.Parent = bb
 	return bb
 end
@@ -246,13 +246,12 @@ local function prepareSite(center, groundMaterial)
 			end
 		end
 	end
+	-- Terrain is stored in 4-stud voxels, so every layer boundary here sits on the grid (LAND_TOP = 8).
+	-- A boundary off the grid gets rounded up and the terrain pokes through the plaza and garage floors.
 	for k = 6, 0, -1 do
-		cyl(LAND_TOP + 1 + 18 * k + 90, 180, 300 + 40 * k, Enum.Material.Air)
+		cyl(LAND_TOP + 16 * k + 96, 192, 300 + 40 * k, Enum.Material.Air) -- clear from LAND_TOP + 16k upward
 	end
-	-- Heights: plaza part spans LAND_TOP .. LAND_TOP + 2. Terrain must stay below its top face, or the two
-	-- surfaces z-fight (flickering ground). Solid ground to LAND_TOP - 2, pavement to LAND_TOP + 1.
-	cyl(LAND_TOP - 12, 20, 300, groundMaterial) -- solid ground under the whole site
-	cyl(LAND_TOP - 0.5, 3, 290, Enum.Material.Pavement) -- paved surface around the plaza, 1 stud below its top
+	cyl(LAND_TOP - 8, 16, 300, groundMaterial) -- solid natural ground, top exactly at LAND_TOP (plaza bottom)
 end
 
 local function buildCapital(world, continent, nationName, cf, teamColor)
@@ -261,7 +260,9 @@ local function buildCapital(world, continent, nationName, cf, teamColor)
 	cap:SetAttribute("Continent", continent.Id)
 
 	prepareSite(cf.Position, continent.Material)
-	part(cap, "Plaza", Vector3.new(420, 2, 420), cf, Color3.fromRGB(143, 138, 131), Enum.Material.Concrete)
+	-- A 4-stud slab from the ground (LAND_TOP) to cf.Y + 1: terrain bumps stay hidden inside it, so no
+	-- snow, sand or grass shows through the concrete.
+	part(cap, "Plaza", Vector3.new(420, 4, 420), cf * CFrame.new(0, -1, 0), Color3.fromRGB(143, 138, 131), Enum.Material.Concrete)
 	-- roads: central boulevard (spawn to expo) and service roads in front of each garage row
 	part(cap, "Boulevard", Vector3.new(36, 0.2, 400), cf * CFrame.new(0, 1.1, 0), Color3.fromRGB(58, 60, 63), Enum.Material.Asphalt)
 	part(cap, "ServiceRoadL", Vector3.new(30, 0.2, 400), cf * CFrame.new(-190, 1.1, 0), Color3.fromRGB(58, 60, 63), Enum.Material.Asphalt)
@@ -512,7 +513,7 @@ function WorldBuilder.Build()
 		local center = continentCenter(c)
 		local side = center.Unit:Cross(Vector3.yAxis).Unit
 		for i, n in ipairs(c.Nations) do
-			local pos = center + side * (i == 1 and -450 or 450) + Vector3.new(0, LAND_TOP + 1, 0)
+			local pos = center + side * (i == 1 and -450 or 450) + Vector3.new(0, LAND_TOP + 3, 0) -- plaza top at LAND_TOP + 4
 			buildCapital(capitals, c, n, CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0)), Teams[n].TeamColor)
 		end
 		buildRanges(world, c, center)

@@ -37,6 +37,7 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D21 | 2026-12-07 | Repo made public (owner's choice); GitHub branch protection on `main`: PR required, no force-push, no deletion. Code stays all rights reserved (no licence file) | Real protection on the free plan; free CI minutes | Active |
 | D22 | 2026-12-07 | Client UI = `UI/Theme.lua` (tokens) + `UI/Kit.lua` (the only place tokens become instances) + one module per screen in `UI/Screens/` + `Client.client.lua` shell (rail, compact bottom bar, garage HUD, overlay, toasts, dialogs). Screens never hard-code colours or fonts | One look everywhere; screens stay small; fixes most of W2 | Active |
 | D23 | 2026-12-07 | Display name is FRONTIER DOMINION (`Config.GameName`). Internal names (`Autonoma` folders, DataStore `AUTONOMA_Player_v1`, repo `autonoma`) stay unchanged | Renaming the DataStore would wipe saves; renaming folders churns every require for no player benefit | Active |
+| D25 | 2026-12-08 | Capital sites: hills cleared by terraced air cylinders (radius 300 + 40k, 16-stud steps), natural ground to LAND_TOP, plaza = 4-stud concrete slab on top; terrain boundaries always on the 4-stud grid. Billboards only visible within 140 studs | Flat, solid, authentic ground; no z-fighting; no map-wide labels | Active |
 | D24 | 2026-12-07 | Core chat is hidden while a full-screen menu is open (`SetCoreGuiEnabled(Chat)`), shown again in the garage view | Roblox's chat window covers the rail and ignores `ChatWindowConfiguration` alignment at runtime (tested) | Active |
 
 ## 2. Dependencies and licences
@@ -90,7 +91,9 @@ Status key: **Verified** = seen working in a Studio playtest; **Written** = code
 | B8 | 2026-12-06 | Sound and icon asset IDs are placeholders | Low | Add Creator Store assets |
 | B9 | 2026-12-07 | `guarded()` rate-limit table keeps entries after players leave (W6) | Low (memory) | Open |
 | B10 | 2026-12-07 | Country screen shows the raw season id ("season 1485") | Low (UX) | Open — show a season number relative to launch |
-| B11 | 2026-12-07 | Some garage plots sit partly inside mountain terrain (seen in Corvalia, Tor Velen); the build cinematic camera can clip into rock there | Medium (looks broken) | Open — stage 3 garage rebuild: flatten terrain under plots, camera collision check |
+| B11 | 2026-12-07 | Some garage plots sit partly inside mountain terrain (seen in Corvalia, Tor Velen); the build cinematic camera can clip into rock there | Medium (looks broken) | Fixed 2026-12-08 (sites cleared with terraced bowls; checked in Saffrane, Isenmark, Tor Velen). Cinematic camera collision still to check |
+| B16 | 2026-12-08 | Terrain layers off the 4-stud voxel grid rounded up through the plaza and garage floors (flickering, patchy ground) | High | Fixed 2026-12-08: layer boundaries on the grid, plaza is a 4-stud slab from the ground up |
+| B17 | 2026-12-08 | Studio command bar caches `require`: re-running WorldBuilder.Build() after a code change silently used the old code | Tooling | Workaround: require a fresh `:Clone()` of the module (documented in TESTING.md) |
 | B12 | 2026-12-07 | Unit models use cyan Neon accents, against the art direction | Low | Open — stage 3 |
 | B13 | 2026-12-07 | Nav has text only, no icons (Roblox needs uploaded images) | Low | Open — upload icon set via Asset Manager (needs owner OK) |
 | B14 | 2026-12-07 | On very short screens (< 520 px) a notification can touch the top garage button | Low | Open |
@@ -146,3 +149,4 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 | 2026-12-07 | Visual overhaul stage 1: audit of v0.2.0 (Studio playtest + code), art direction doc, UI design system + 6 screen mockups + phone HUD. No game code changed; implementation waits for approval |
 | 2026-12-07 | v0.3.0 on `feature/ui-design-system`: new UI shell + design system (Theme/Kit/Screens), 7 screens, field picker, dialogs; display name FRONTIER DOMINION; draft returns PartIds for preview; prompt bonus text corrected (score/4 %, was score/5); core chat hidden in menus; D22–D24; B10–B15 |
 | 2026-12-08 | WIP on `feature/garage-world` (branched from `feature/ui-design-system`): capital sites cleared of hills with terraced bowls, solid ground and pavement kept below the plaza top (fixes ground z-fighting), garages rebuilt as workshops, roads + street lamps, lighting retuned. Rebuild runs in Studio (2.9 s, no errors); full visual review pending (B11) |
+| 2026-12-08 | World: grid-aligned terrain under capitals, 4-stud plaza slab, close-range billboards; world regenerated and saved to AUTONOMA.rbxlx; B11/B16 fixed, B17 noted, D25 |

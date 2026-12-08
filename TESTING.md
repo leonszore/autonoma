@@ -62,6 +62,12 @@ All of the above + live-services row + device row + performance row, and no open
 | 2026-12-07 | UI v0.3: Company, Contracts, Exhibitions, Country, Marketplace, Settings, Library, Test dialog | Studio playtest, wide layout (interface size Small) | Pass after fixes (KPI strip layout, scale fill, rail overflow, Contracts refresh loop, scroll reset) |
 | 2026-12-07 | Chat window alignment via ChatWindowConfiguration | Runtime and edit-mode property change | Fail (ignored by current chat UI) → replaced by hiding core chat in menus: Pass |
 | 2026-12-07 | Luau syntax check outside Studio | luau-compile download | Not run (tool execution blocked in Claude's workspace); Studio compiled all scripts with no errors |
+| 2026-12-08 | World rebuild (fresh module clone, see B17) | Studio command bar | Pass, 2.9 s, no errors |
+| 2026-12-08 | Capitals clear of terrain, solid concrete ground, no terrain showing through | Playtest overview camera in Isenmark (snow) and Tor Velen (basalt) | Pass after B16 fix |
+| 2026-12-08 | Workshop garage interior and front | Playtest eye-level camera | Pass (visual) |
+
+## Note on rebuilding the world in Studio
+The command bar caches modules. Use: `local m=game.ServerScriptService.Autonoma.WorldBuilder:Clone() m.Parent=game.ServerScriptService.Autonoma require(m).Build() m:Destroy()`, then File › Save to File.
 
 ## 4. Not yet run (next)
 Test-range run · expo cycle · contract delivery · licence offer between 2 players · rejoin persistence · purchase receipts · 2-server session lock · phone emulator pass.
