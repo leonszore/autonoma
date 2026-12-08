@@ -82,6 +82,14 @@ function Workshop.ReleasePlot(player)
 			if bay then
 				bay:SetAttribute("Busy", false)
 				bay:SetAttribute("Locked", b > 1)
+				bay.Color = Color3.fromRGB(36, 39, 44)
+				for e = 1, 4 do
+					local line = plot:FindFirstChild("Bay" .. b .. "Line" .. e)
+					if line then
+						line.Color = Color3.fromRGB(51, 54, 58)
+						line.Material = Enum.Material.SmoothPlastic
+					end
+				end
 			end
 		end
 	end
@@ -132,9 +140,16 @@ function Workshop.RefreshBays(player)
 		local bay = plot:FindFirstChild("Bay" .. b)
 		if bay then
 			bay:SetAttribute("Locked", b > n)
-			-- painted pads: locked bays are darker, open bays a lighter grey (no glow)
+			-- dark pads; open bays get an amber light outline, locked bays a plain grey one
 			bay.Transparency = 0
-			bay.Color = b > n and Color3.fromRGB(46, 49, 54) or Color3.fromRGB(88, 92, 98)
+			bay.Color = b > n and Color3.fromRGB(30, 33, 37) or Color3.fromRGB(40, 44, 50)
+			for e = 1, 4 do
+				local line = plot:FindFirstChild("Bay" .. b .. "Line" .. e)
+				if line then
+					line.Color = b > n and Color3.fromRGB(70, 76, 84) or Color3.fromRGB(242, 162, 58)
+					line.Material = b > n and Enum.Material.SmoothPlastic or Enum.Material.Neon
+				end
+			end
 		end
 	end
 end

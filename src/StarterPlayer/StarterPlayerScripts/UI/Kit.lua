@@ -31,6 +31,34 @@ function Kit.corner(o, r)
 	return o
 end
 
+-- HUD corner brackets. Put them on a frame without a list layout (they would be laid out otherwise).
+function Kit.brackets(o, color, len, thick)
+	len, thick = len or 12, thick or 2
+	local z = (o.ZIndex or 1) + 1
+	for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+		local a = Vector2.new(c[1], c[2])
+		new("Frame", { Name = "Bracket", BackgroundColor3 = color or C.Line, BorderSizePixel = 0, AnchorPoint = a, Position = UDim2.fromScale(c[1], c[2]),
+			Size = UDim2.fromOffset(len, thick), ZIndex = z }, o)
+		new("Frame", { Name = "Bracket", BackgroundColor3 = color or C.Line, BorderSizePixel = 0, AnchorPoint = a, Position = UDim2.fromScale(c[1], c[2]),
+			Size = UDim2.fromOffset(thick, len), ZIndex = z }, o)
+	end
+	return o
+end
+
+-- Faint technical grid filling a frame (cols x rows lines, scale-positioned so it follows resizes)
+function Kit.grid(o, cols, rows, transparency, z)
+	local g = new("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z or 1 }, o)
+	for i = 1, (cols or 24) - 1 do
+		new("Frame", { BackgroundColor3 = C.Line, BackgroundTransparency = transparency or 0.95, BorderSizePixel = 0,
+			Position = UDim2.fromScale(i / (cols or 24), 0), Size = UDim2.new(0, 1, 1, 0), ZIndex = z or 1 }, g)
+	end
+	for i = 1, (rows or 14) - 1 do
+		new("Frame", { BackgroundColor3 = C.Line, BackgroundTransparency = transparency or 0.95, BorderSizePixel = 0,
+			Position = UDim2.fromScale(0, i / (rows or 14)), Size = UDim2.new(1, 0, 0, 1), ZIndex = z or 1 }, g)
+	end
+	return g
+end
+
 function Kit.stroke(o, color, t)
 	new("UIStroke", { Color = color or C.Steel700, Thickness = t or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
 	return o
@@ -99,7 +127,7 @@ local ROLE = {
 	bold = { F.BodyBold, S.Body, C.Bone },
 	small = { F.Body, S.Small, C.Steel300 },
 	dim = { F.Body, S.Body, C.Steel300 },
-	label = { F.Label, S.Label, C.Steel300 },
+	label = { F.MonoBold or F.Label, S.Label, C.Steel300 },
 	data = { F.Mono, S.Data, C.Bone },
 }
 function Kit.label(parent, str, role, props)
@@ -215,7 +243,8 @@ end
 -- Section header: title on the left, optional quiet text on the right
 function Kit.section(parent, title, right)
 	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24) }, parent)
-	Kit.label(row, title, "heading", { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16 })
+	new("Frame", { BackgroundColor3 = C.Amber, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0, 4), Size = UDim2.new(0, 3, 0, 16) }, row)
+	Kit.label(row, title, "heading", { Position = UDim2.new(0, 11, 0, 0), Size = UDim2.new(0.65, -11, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16 })
 	if right then
 		Kit.label(row, right, "small", { Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None,
 			Position = UDim2.new(0.65, 0, 0, 2), TextXAlignment = Enum.TextXAlignment.Right })

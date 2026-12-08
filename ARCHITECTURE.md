@@ -20,12 +20,14 @@ src/
 │   ├─ Config.lua       225  all data: nations, fields, ranks, parts, rarities, investors, Robux IDs, Version
 │   ├─ ARC.lua          313  prompt analysis → Prompt Score, draft, evaluate, explain, name (pure logic)
 │   ├─ UnitBuilder.lua  187  builds a unit Model from a design (shapes per field, detail parts, tags)
+│   ├─ RobotArm.lua          shared 4-joint robot arm: build (server) + pose (client) (D28)
 │   └─ spr.lua          860  vendored spring animation library (MIT)
 ├─ ServerScriptService/Autonoma/    (server only)
 │   ├─ Main.server.lua  247  entry point: creates remotes, `guarded()` wrapper, ctx, join/leave flow
 │   ├─ PlayerData.lua   228  ProfileStore adapter (DataStore fallback), Get/Add/Touch/Save/Public
 │   ├─ Workshop.lua     332  plots/bays, ARC draft + build, design library, calibration timers
-│   ├─ GarageTiers.lua    tier names, rank thresholds, Workshop/Factory kits (D26)
+│   ├─ GarageTiers.lua    tier names, rank thresholds, Workshop (aero lab) / Factory kits (D26)
+│   ├─ CityBuilder.lua    capital city dressing, biome trees, rocks, skyline (D30)
 │   ├─ TestRange.lua    215  scripted test runs, telemetry, medals, rewards
 │   ├─ Economy.lua      527  nations + influence, daily login, missions, contracts, licensing, expos, investors
 │   ├─ Monetization.lua 139  game passes, developer products, ProcessReceipt (idempotent via Purchases list)
@@ -35,7 +37,8 @@ src/
 │   ├─ UI/Theme.lua          design tokens: colours, fonts, sizes, spacing (from the UI Design System canvas)
 │   ├─ UI/Kit.lua            components: label roles, buttons (primary/secondary/ghost/danger + press feedback), chips, bars, tables, columns, notices
 │   ├─ UI/Screens/*.lua      Engineering, Company, Contracts, Exhibitions, Country, Marketplace, Settings (Build(ctx, page))
-│   ├─ AssemblyFX.lua    433 build cinematic (camera, DOF, holograms, fabricator drones, swarm, reveal)
+│   ├─ AssemblyFX.lua      build cinematic v3: cable-lowered chassis, arm-fed parts, welds, systems check (D29)
+│   ├─ GarageFX.lua        client garage life: robot arms, holo ring, fan, picture walls, wind tunnel runs (D28)
 │   ├─ UpgradeFX.lua      client-only garage upgrade transformation + unlock card (D26)
 │   └─ IdleFX.client.lua  68 spins/blinks tagged parts near the camera
 plugin/AutonomaDevTools.plugin.lua 142  Studio tools: Generate/Clear World, Balance Report, Prompt Lab

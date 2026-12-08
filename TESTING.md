@@ -66,6 +66,12 @@ All of the above + live-services row + device row + performance row, and no open
 | 2026-12-08 | Capitals clear of terrain, solid concrete ground, no terrain showing through | Playtest overview camera in Isenmark (snow) and Tor Velen (basalt) | Pass after B16 fix |
 | 2026-12-08 | Workshop garage interior and front | Playtest eye-level camera | Pass (visual) |
 | 2026-12-08 | Garage upgrade FX tier 1→2 and 1→3 (lift, swirl, fade, landing, camera, HUD restore, unlock card, tier kit applied) | Studio playtest via `DevUpgradeGarage`, slow motion via `workspace.FXTimeScale`; card verified by polling `PlayerGui.UpgradeCard` | Pass, no errors. Skip (tap/Space) not yet tested by hand |
+| 2026-12-08 | World rebuild v0.4 (garages, tiers, city, ranges, nature) | Studio command bar, fresh module clone | Pass, 3.4 s, 35,242 parts, no errors |
+| 2026-12-08 | Garage interior: arms idle/park, bay outline states, holo table, light bars | Playtest, scripted camera | Pass (visual) |
+| 2026-12-08 | Picture wall shows latest design (3D viewport, name, OVR, stats); empty screens say "No design yet" | Playtest after a real build | Pass |
+| 2026-12-08 | Workshop wind tunnel exterior + run (model on sting, streamlines, fan, readout, display) | `workspace:SetAttribute("DevRunTunnel", ...)` | Pass after fix (Glass material hid the beams → transparent SmoothPlastic) |
+| 2026-12-08 | Build sequence v3: chassis drop, per-slot install + weld, systems check, spec card | Real build through Engineering | Pass; fixed chat showing in the cinematic and arm clipping the camera |
+| 2026-12-08 | City dressing and lighting (overview + street level) | Playtest, scripted camera | Pass after fixes (magenta spawn → concrete with team edge, leaf material, tree blocking a kiosk) |
 
 ## Note on rebuilding the world in Studio
 The command bar caches modules. Use: `local m=game.ServerScriptService.Autonoma.WorldBuilder:Clone() m.Parent=game.ServerScriptService.Autonoma require(m).Build() m:Destroy()`, then File › Save to File.

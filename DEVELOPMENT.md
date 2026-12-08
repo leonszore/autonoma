@@ -40,6 +40,10 @@ Numbered, never deleted. To reverse one, add a new decision that supersedes it.
 | D25 | 2026-12-08 | Capital sites: hills cleared by terraced air cylinders (radius 300 + 40k, 16-stud steps), natural ground to LAND_TOP, plaza = 4-stud concrete slab on top; terrain boundaries always on the 4-stud grid. Billboards only visible within 140 studs | Flat, solid, authentic ground; no z-fighting; no map-wide labels | Active |
 | D24 | 2026-12-07 | Core chat is hidden while a full-screen menu is open (`SetCoreGuiEnabled(Chat)`), shown again in the garage view | Roblox's chat window covers the rail and ignores `ChatWindowConfiguration` alignment at runtime (tested) | Active |
 | D26 | 2026-12-08 | Garage tiers (Garage → Workshop at rank 3 → Factory at rank 5) live in `GarageTiers.lua`; the upgrade transformation is client-only (`UpgradeFX.lua`): the server fires `UpgradeFX` to all clients, then swaps real geometry 0.6 s later. Clients animate copies and hide real parts with `LocalTransparencyModifier`; non-owners further than 300 studs skip it. Studio-only `DevUpgradeGarage` RemoteFunction and `workspace.FXTimeScale` attribute exist for testing | Zero server cost, no replication of moving parts, skippable, safe if a client drops | Active |
+| D27 | 2026-12-08 | Art direction v2 "near-future realistic" (owner request): dark composite + white robotics + cool structural light lines (`Theme.Color.Line`), amber still the only action colour, sharp UI corners, HUD corner brackets, mono labels. Supersedes the "no glow, grounded industrial" rule of v1 for structure lighting only | Owner wants a futuristic yet realistic look | Active |
+| D28 | 2026-12-08 | Garage life is client-only: `Shared/RobotArm.lua` (server builds, clients pose via `BulkMoveTo`), `GarageFX.lua` (arms idle/park/weld from bay attributes, holo ring, tunnel fan, picture walls, wind tunnel runs). Plots tagged `GaragePlot`, arms tagged `RobotArm`. Only within 150 studs of the camera | Zero network and server cost; works with StreamingEnabled | Active |
+| D29 | 2026-12-08 | Build sequence v3 (`AssemblyFX.lua`): chassis lowered on the gantry cable, parts handed in from the bay's robot arm and welded, systems check, themed spec card. Replaces v2 (holograms, fabricator drones, nanobot swarm). Same API and ~9.5 s timing | Owner asked for a realistic build; v2 kept in git history | Active |
+| D30 | 2026-12-08 | World realism: Future lighting with soft shadows, Atmosphere, Clouds, Bloom/SunRays/ColorCorrection always set by `buildLighting`; `CityBuilder.lua` dresses each capital (sidewalks, markings, street lights, biome trees, benches, trucks, perimeter wall, high-rise skyline); expo pavilion, kiosks, travel pad, range hardware restyled; nature scatter on continents. ~35k parts total with streaming | Owner asked for a more realistic world; part budget checked | Active |
 
 ## 2. Dependencies and licences
 
@@ -135,6 +139,7 @@ Milestone view: **ROADMAP.md**. Architecture weaknesses W1–W9: **ARCHITECTURE.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-08 | Futuristic + realistic pass: new garage shell, robot arm at every bay, picture walls, wind tunnel aero lab (Workshop), white factory + flagship wall (Factory), UI v0.4 (brackets, grid, mono labels, sharp corners), build sequence v3, Future lighting, city dressing, range hardware, nature scatter |
 | 2026-12-08 | Garage upgrade transformation (UpgradeFX) + GarageTiers (Workshop, Factory kits with robot arms, conveyor, andon lights) |
 | 2026-12-06 | Project created: shared Config/ARC/UnitBuilder, server modules, client UI, AssemblyFX v1, Dev Tools plugin, place file |
 | 2026-12-06 | Rebalanced parts (new chassis/propulsion/payload parts), fixed "budget" keyword bug, prompt multiplier 0.25 |

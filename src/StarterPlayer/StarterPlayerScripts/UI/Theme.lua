@@ -1,6 +1,6 @@
 --!strict
 -- FRONTIER DOMINION interface tokens (see the UI Design System canvas and ARCHITECTURE.md).
--- One amber action per screen; blue only for data; corners 2-3 px; 8 px grid.
+-- One amber action per screen; blue only for data; cool Line colour only for structure; sharp corners; 8 px grid.
 
 local Theme = {}
 
@@ -19,6 +19,7 @@ Theme.Color = {
 	Green = rgb(111, 174, 107),
 	Red = rgb(217, 83, 74),
 	Rail = rgb(26, 28, 32),
+	Line = rgb(150, 205, 230), -- structural tech lines: brackets, grid, light seams (never for actions)
 }
 
 -- Status chip palettes: background, text
@@ -47,13 +48,14 @@ Theme.Font = {
 	BodyBold = Font.fromName("BuilderSans", W.SemiBold),
 	Label = Font.fromName("BuilderSans", W.Bold),
 	Mono = Font.fromName("RobotoMono", W.Medium),
+	MonoBold = Font.fromName("RobotoMono", W.Bold),
 }
 
 -- Text sizes (points). Never below 14 for body copy on phones.
 Theme.Size = { Display = 26, Heading = 18, Body = 15, Small = 13, Label = 11, Data = 15 }
 
 Theme.Space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32 }
-Theme.Radius = { chip = 2, button = 3 }
+Theme.Radius = { chip = 0, button = 0 } -- sharp corners (near-future look, art direction v2)
 Theme.Touch = 44 -- minimum touch target
 
 return Theme

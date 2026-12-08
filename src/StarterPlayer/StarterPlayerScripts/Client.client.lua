@@ -12,6 +12,7 @@ local ARC = require(Shared:WaitForChild("ARC"))
 local UnitBuilder = require(Shared:WaitForChild("UnitBuilder"))
 local AssemblyFX = require(script.Parent:WaitForChild("AssemblyFX"))
 local UpgradeFX = require(script.Parent:WaitForChild("UpgradeFX"))
+local GarageFX = require(script.Parent:WaitForChild("GarageFX"))
 local UIFolder = script.Parent:WaitForChild("UI")
 local Kit = require(UIFolder:WaitForChild("Kit"))
 local Theme = Kit.Theme
@@ -71,6 +72,7 @@ local function toast(msg, kind)
 		end
 	end)
 end
+GarageFX.Init({ toast = toast })
 Remotes.Toast.OnClientEvent:Connect(function(msg)
 	toast(msg, "info")
 end)
@@ -107,6 +109,7 @@ local function dialog(title, width, opts)
 		Size = UDim2.new(0, width or 520, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 32 }, dialogHost)
 	Kit.corner(f, 3)
 	Kit.stroke(f, C.Steel700, 1)
+	Kit.brackets(f, C.Line, 16, 2)
 	new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 2000) }, f)
 	local s = Kit.vstack(f, 16)
 	Kit.pad(s, 24)
@@ -135,8 +138,11 @@ for _, name in ipairs(SCREEN_ORDER) do
 end
 
 local overlay = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.02, Visible = false, ZIndex = 5 }, root)
+Kit.grid(overlay, 24, 14, 0.96, 1)
 local topbar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), ZIndex = 5 }, overlay)
 new("Frame", { BackgroundColor3 = C.Steel700, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), ZIndex = 5 }, topbar)
+new("Frame", { BackgroundColor3 = C.Amber, BorderSizePixel = 0, Size = UDim2.new(0, 56, 0, 2), Position = UDim2.new(0, 28, 1, -2), ZIndex = 6 }, topbar)
+new("Frame", { BackgroundColor3 = C.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(0, 160, 0, 1), Position = UDim2.new(0, 88, 1, -1), ZIndex = 6 }, topbar)
 local crumbLabel = Kit.label(topbar, "", "label", { Position = UDim2.new(0, 28, 0, 12), Size = UDim2.new(0.5, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 5 })
 local titleLabel = Kit.label(topbar, "", "display", { Position = UDim2.new(0, 28, 0, 28), Size = UDim2.new(0.5, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 5 })
 local topStats = Kit.hstack(topbar, 24, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -28, 0.5, 0), Size = UDim2.new(0, 0, 0, 40),
@@ -205,7 +211,7 @@ local function open(name)
 	end
 	current = name
 	local scr = screens[name]
-	crumbLabel.Text = string.upper(scr.Crumb or name)
+	crumbLabel.Text = "// " .. string.upper(scr.Crumb or name)
 	titleLabel.Text = string.upper(scr.Title or name)
 	Kit.clear(content)
 	content.CanvasPosition = Vector2.zero -- new screen starts at the top; refresh() restores the old position
@@ -240,7 +246,8 @@ end
 
 ---------------------------------------------------------------- Navigation rail (wide) and bottom bar (compact)
 local rail = new("Frame", { BackgroundColor3 = C.Rail, BackgroundTransparency = 0.06, Size = UDim2.new(0, RAIL_W, 1, 0), ZIndex = 10 }, root)
-new("Frame", { BackgroundColor3 = C.Steel700, BorderSizePixel = 0, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, -1, 0, 0), ZIndex = 10 }, rail)
+new("Frame", { BackgroundColor3 = C.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, -1, 0, 0), ZIndex = 10 }, rail)
+Kit.grid(rail, 6, 30, 0.97, 10)
 local brand = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), ZIndex = 10 }, rail)
 new("Frame", { BackgroundColor3 = C.Orange, BorderSizePixel = 0, Position = UDim2.new(0, 20, 0, 24), Size = UDim2.new(0, 4, 0, 30), ZIndex = 10 }, brand)
 Kit.label(brand, "Frontier", "display", { Position = UDim2.new(0, 32, 0, 22), Size = UDim2.new(1, -40, 0, 16), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16, ZIndex = 10 })
@@ -300,9 +307,10 @@ end
 
 ---------------------------------------------------------------- Garage HUD (no screen open)
 garageHud = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), ZIndex = 2 }, root)
-local hudStats = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.12, Position = UDim2.new(0, RAIL_W + 16, 0, 16),
+local hudPanel = new("Frame", { BackgroundColor3 = C.Graphite, BackgroundTransparency = 0.12, Position = UDim2.new(0, RAIL_W + 16, 0, 16),
 	Size = UDim2.new(0, 0, 0, 52), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2 }, garageHud)
-Kit.corner(hudStats, 3)
+Kit.brackets(hudPanel, C.Line, 10, 2)
+local hudStats = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2 }, hudPanel)
 Kit.pad(hudStats, 0, 16, 0, 16)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 20), VerticalAlignment = Enum.VerticalAlignment.Center,
 	SortOrder = Enum.SortOrder.LayoutOrder }, hudStats)
@@ -396,7 +404,7 @@ local function layout()
 	local foot = compact and 56 or 0
 	overlay.Position = UDim2.new(0, left, 0, 0)
 	overlay.Size = UDim2.new(1, -left, 1, -foot)
-	hudStats.Position = UDim2.new(0, left + 12, 0, 12)
+	hudPanel.Position = UDim2.new(0, left + 12, 0, 12)
 	hudStatus.Position = UDim2.new(0.5, left / 2, 0, compact and 72 or 16)
 	hudActions.Position = UDim2.new(1, -12, 0.5, compact and -28 or 0)
 	hudActions.Size = UDim2.new(0, compact and 150 or 168, 0, 0)
@@ -540,6 +548,7 @@ end)
 
 ---------------------------------------------------------------- Data
 Remotes.Data.OnClientEvent:Connect(function(data)
+	GarageFX.SetData(data)
 	local first = state.Data == nil
 	state.Data = data
 	if not state.Focus and data.Focuses[1] then
